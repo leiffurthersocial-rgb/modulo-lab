@@ -7,14 +7,15 @@ A **study** is one document (`src/model/types.ts`) holding its variables, subjec
 ```ts
 Study    { id, schemaVersion, name, description?, createdAt, updatedAt,
            variables: Variable[], subjects: Subject[], charts: ChartSpec[] }
-Variable { id, name, type: 'number'|'category'|'text'|'date', unit?, hidden?, width? }
+Variable { id, name, type: 'number'|'category'|'text'|'date', unit?, hidden?, width?, formula? }
 Subject  { id, label /* "S01", editable */, values: Record<variableId, CellValue> }
 CellValue = number | string | null   // null = missing. Never 0 or ''.
-ChartSpec { id, name, type, x, y, group, regression, ci, showStats, showPoints,
+ChartSpec { id, name, type, x, y, group, series? /* trajectory time points */, regression, ci, showStats, showPoints,
             errorBar, bins, style: ChartStyle, createdAt, updatedAt }
 ```
 
-- **Missing vs invalid.** `null` (or an absent key) means missing. In a `number` column, a non-numeric string is *invalid*: it is kept so nothing the user typed is lost, flagged in the grid, and excluded from stats. Dates are stored as ISO `YYYY-MM-DD`.
+- **Missing vs invalid.** `null` (or an absent key) means missing. In a `number` column, a non-numeric string is _invalid_: it is kept so nothing the user typed is lost, flagged in the grid, and excluded from stats. Dates are stored as ISO `YYYY-MM-DD`.
+- **Calculated columns.** A variable with `formula` (see `src/model/formula.ts`) is recomputed in dependency order after every change, inside the same undoable commit. Its values are stored like any other column, so stats, charts, export and the SQL schema need no special case. Renaming a variable rewrites references in other formulas.
 - **Storage.** IndexedDB database `modulo-lab` has two object stores: `studies` (full documents) and `meta` (list rows). See `src/persistence/indexedDb.ts`.
 - **Versioning.** `schemaVersion` is stored on every document. `migrateStudy()` (`src/model/migrations.ts`) runs ordered `n → n+1` migrations on every read, and on restoring a JSON backup. A document from a newer schema is refused with a clear message.
 - **Access.** Everything goes through `StudyRepository` (`list/get/save/delete`, all async). `src/persistence/index.ts` is the single place that picks the implementation.
@@ -42,7 +43,8 @@ create table variable (
   type       text not null check (type in ('number','category','text','date')),
   unit       text,
   hidden     boolean not null default false,
-  width      int
+  width      int,
+  formula    text            -- calculated column expression (values still stored in observation)
 );
 
 create table subject (
@@ -80,4 +82,4 @@ create index on chart    (study_id);
 1. Add Vercel Functions under `api/` (for example `api/studies/[id].ts`) that read and write the tables above. A Vite project can host `api/*.ts` functions on Vercel with no extra config. The connection string comes from Vercel's Postgres/Neon integration env var.
 2. Implement `HttpStudyRepository implements StudyRepository`. `get` assembles the document from the tables; `save` upserts the document in one transaction. A later optimisation could send per-cell patches.
 3. Return it from `src/persistence/index.ts`. **No other file changes.** The store, grid, charts and stats only see `Study` objects.
-4. One-time move: use *Backup* in the current app, then *Restore* in the DB-backed app, which goes through the same `migrateStudy` path.
+4. One-time move: use _Backup_ in the current app, then _Restore_ in the DB-backed app, which goes through the same `migrateStudy` path.

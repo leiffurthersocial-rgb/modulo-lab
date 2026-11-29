@@ -11,10 +11,17 @@ A calm, keyboard-first web app for entering, analysing and charting data from sm
 
 - **Example studies**: a picker with one real dataset (every Olympic 100 m final, 1896–2024) and five simulated ones: strength, grip-strength pilot, sprint training, sleep & reaction time, and a powerlifting meet. They range from 8 to 5,000 subjects. For each you can choose the size, include or drop missing values, keep the standard data or draw a new random sample, and add or skip the preset charts. Simulated data comes from realistic distributions with a fixed seed (`src/model/samples.ts`, checked in `samples.test.ts`).
 
+- **Calculated columns**: formulas such as `[Squat] + [Bench press] + [Deadlift]`, `([Post] - [Pre]) / [Pre] * 100` or `if([BMI] >= 25, "High", "Normal")`. Functions: `mean`, `sum`, `min`, `max`, `count`, `round`, `abs`, `sqrt`, `ln`, `log`, `exp`, `if`, `coalesce`, `zscore`, `colmean`, `colsd`, `days`, `years`, `year`. Missing inputs give missing results (`mean`/`sum` skip them). Calculated columns update live, are read-only in the grid, and can be converted to plain values.
+- **Repeated measures**: a trajectory chart (one line per subject, mean ± SD/SEM/CI per group), repeated-measures ANOVA and Friedman in Stats → Compare groups → _Repeated_, and import of long-format CSVs (one row per measurement), which are turned into one row per subject.
+- **More tests**: Wilcoxon signed-rank (paired, non-parametric), χ² / Fisher's exact with Cramér's V (Stats → _Categories_), and Holm-adjusted pairwise post-hoc tests after ANOVA.
+- **PDF report** (Export → _PDF report…_): overview, descriptives, chosen charts with their statistics, correlation matrix, a group comparison with post-hoc tests, and a data appendix.
+- **Subject form**: add or edit one subject in a form with a decimal keypad, category chips, a date picker, and previous/next navigation. Handy on iPad.
+- **Chart design**: 8 palettes or a custom colour, sans/serif/mono fonts, subtitle and caption, title alignment, gridline modes, axis lines, marker shapes and outlines, line width, dashed fit, band opacity, point labels (all or outliers), value labels, category ordering, _n_ under categories, reference lines, and jitter.
+
 Everything runs in the browser and is stored in IndexedDB. No account, no backend and no telemetry.
 
-| | |
-|---|---|
+|                                                   |                                            |
+| ------------------------------------------------- | ------------------------------------------ |
 | ![Charts, dark](docs/screenshots/charts-dark.png) | ![Stats](docs/screenshots/stats-light.png) |
 
 ## Run
@@ -43,11 +50,11 @@ Other scripts: `npm run lint`, `npm run format`, `npm run preview`.
 
 ## Keyboard
 
-| Where | Keys |
-|---|---|
-| Anywhere | `Ctrl/⌘ K` command palette · `Alt 1/2/3` Data / Charts / Stats · `Ctrl/⌘ Z`, `Ctrl/⌘ ⇧ Z` undo / redo · `Ctrl/⌘ /` shortcuts · `Ctrl/⌘ .` = Esc |
+| Where           | Keys                                                                                                                                                                                                                              |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Anywhere        | `Ctrl/⌘ K` command palette · `Alt 1/2/3` Data / Charts / Stats · `Ctrl/⌘ Z`, `Ctrl/⌘ ⇧ Z` undo / redo · `Ctrl/⌘ /` shortcuts · `Ctrl/⌘ .` = Esc                                                                                   |
 | Grid (navigate) | arrows move (`⇧` extends, `Ctrl/⌘` jumps to edge) · type to overwrite · `Enter`/`F2` edit · `Delete` clear · `Ctrl/⌘ C/X/V` copy, cut, paste blocks · `Ctrl/⌘ D` duplicate row · `Ctrl/⌘ ⇧ ⌫` delete rows · `Ctrl/⌘ A` select all |
-| Grid (editing) | `Enter` commit ↓ (after a Tab run, returns to the starting column) · `Tab`/`⇧Tab` commit →/← · `Esc` cancel · arrows commit + move when you started by typing |
+| Grid (editing)  | `Enter` commit ↓ (after a Tab run, returns to the starting column) · `Tab`/`⇧Tab` commit →/← · `Esc` cancel · arrows commit + move when you started by typing                                                                     |
 
 The last row is always a blank "New…" row. Typing into it creates a subject with the next ID (S01, S02, …).
 
@@ -60,7 +67,7 @@ Modulo Lab works on iPad with touch alone or with a Magic Keyboard / Bluetooth k
 - **Tap** a cell to select it, **tap it again** to edit; the on-screen keyboard only opens when you edit. Swiping scrolls and never selects.
 - **With a keyboard**, every grid shortcut works, including `⌘C / ⌘V` of whole blocks from Numbers or Excel. **`⌘.` works as Esc** because the Magic Keyboard for iPad has no Esc key. Use `⌘↑/↓/←/→` in place of Home/End.
 - Touch gets 40 px rows and larger buttons, chips and menu items. Menus open on a tap, not when a scroll starts. Row actions (`…`) and column menus are always visible.
-- Drag-to-reorder columns is mouse-only; on iPad use the column menu → *Move left / right*.
+- Drag-to-reorder columns is mouse-only; on iPad use the column menu → _Move left / right_.
 - The live chart panel appears next to the grid from 1024 px wide (iPad landscape).
 
 ## Project structure
@@ -90,7 +97,7 @@ scripts/         stats-reference.py (regenerates SciPy reference values for test
 The app is a standard Vite SPA, so no configuration is needed.
 
 1. Push the repository to GitHub.
-2. In Vercel choose **Add New → Project**, import the repo, and keep the detected settings (Framework *Vite*, build `npm run build`, output `dist`).
+2. In Vercel choose **Add New → Project**, import the repo, and keep the detected settings (Framework _Vite_, build `npm run build`, output `dist`).
 3. Deploy. There are no environment variables or secrets.
 
 Or with the CLI:
