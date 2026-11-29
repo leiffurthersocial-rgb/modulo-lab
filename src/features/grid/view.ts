@@ -1,7 +1,14 @@
 /** Pure grid view helpers: columns, sort, filter, clipboard. No React. */
 import Papa from 'papaparse';
 import { dateMs, displayValue, numeric, parseNumber } from '@/model/values';
-import { SUBJECT_COLUMN, type CellValue, type Study, type Subject, type Variable, type VariableType } from '@/model/types';
+import {
+  SUBJECT_COLUMN,
+  type CellValue,
+  type Study,
+  type Subject,
+  type Variable,
+  type VariableType,
+} from '@/model/types';
 
 export interface GridColumn {
   id: string; // SUBJECT_COLUMN or variable id
@@ -87,7 +94,10 @@ export function matchFilter(value: CellValue, query: string, type: GridColumn['t
   const text = displayValue(value).toLowerCase();
   if (q.startsWith('!')) return !text.includes(q.slice(1).trim().toLowerCase());
   if (type === 'category' && q.includes(',')) {
-    const opts = q.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+    const opts = q
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
     return opts.includes(text);
   }
   return text.includes(q.toLowerCase());
@@ -121,7 +131,9 @@ export function computeOrder(
   const active = Object.entries(filters).filter(([c, q]) => q.trim() && types.has(c));
   let rows = study.subjects;
   if (active.length) {
-    rows = rows.filter((s) => active.every(([c, q]) => matchFilter(cellOf(s, c), q, types.get(c)!)));
+    rows = rows.filter((s) =>
+      active.every(([c, q]) => matchFilter(cellOf(s, c), q, types.get(c)!)),
+    );
   }
   if (sort && types.has(sort.col)) {
     const t = types.get(sort.col)!;

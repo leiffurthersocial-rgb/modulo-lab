@@ -47,13 +47,16 @@ const B = post.filter((_, i) => prog[i] === 'B');
 describe('special functions', () => {
   it('logGamma', () => ref.special.lgam.forEach(([x, v]) => close(logGamma(x), v, 1e-12)));
   it('normal CDF', () => ref.special.ncdf.forEach(([z, v]) => close(normalCdf(z), v, 1e-12)));
-  it('normal quantile', () => ref.special.nq.forEach(([p, v]) => close(normalQuantile(p), v, 1e-10)));
+  it('normal quantile', () =>
+    ref.special.nq.forEach(([p, v]) => close(normalQuantile(p), v, 1e-10)));
   it('t CDF', () => ref.special.tcdf.forEach(([t, d, v]) => close(tCdf(t, d), v, 1e-10)));
   it('t two-sided p keeps tiny tails', () =>
     ref.special.ttwo.forEach(([t, d, v]) => close(tTwoSidedP(t, d), v, 1e-9)));
   it('t quantile', () => ref.special.tq.forEach(([p, d, v]) => close(tQuantile(p, d), v, 1e-9)));
-  it('F upper tail', () => ref.special.fup.forEach(([f, a, b, v]) => close(fUpperP(f, a, b), v, 1e-10)));
-  it('χ² upper tail', () => ref.special.chi.forEach(([x, k, v]) => close(chiSqUpperP(x, k), v, 1e-10)));
+  it('F upper tail', () =>
+    ref.special.fup.forEach(([f, a, b, v]) => close(fUpperP(f, a, b), v, 1e-10)));
+  it('χ² upper tail', () =>
+    ref.special.chi.forEach(([x, k, v]) => close(chiSqUpperP(x, k), v, 1e-10)));
   it('closed forms', () => {
     close(tCdf(1, 1), 0.75, 1e-12); // Cauchy
     close(tQuantile(0.975, 1e6), 1.959963984540054, 1e-5);

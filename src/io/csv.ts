@@ -6,7 +6,13 @@
 import Papa from 'papaparse';
 import { newStudy, newVariable } from '@/model/defaults';
 import { nextSubjectLabel, uid } from '@/model/ids';
-import { SUBJECT_COLUMN, type CellValue, type Study, type Subject, type VariableType } from '@/model/types';
+import {
+  SUBJECT_COLUMN,
+  type CellValue,
+  type Study,
+  type Subject,
+  type VariableType,
+} from '@/model/types';
 import { parseDate, parseInput, parseNumber } from '@/model/values';
 
 export type Delimiter = ',' | ';' | '\t' | '|';
@@ -17,7 +23,11 @@ export interface CsvOptions {
   header: boolean;
 }
 
-export const defaultCsvOptions: CsvOptions = { delimiter: 'auto', decimalComma: 'auto', header: true };
+export const defaultCsvOptions: CsvOptions = {
+  delimiter: 'auto',
+  decimalComma: 'auto',
+  header: true,
+};
 
 export interface ParsedCsv {
   headers: string[];
@@ -59,7 +69,9 @@ export function parseCsvText(text: string, opts: CsvOptions = defaultCsvOptions)
   const delimiter = (res.meta.delimiter || ',') as Delimiter;
   const all = res.data.map((r) => r.map((c) => (c ?? '').trim()));
   const width = all.reduce((m, r) => Math.max(m, r.length), 0);
-  const padded = all.map((r) => (r.length < width ? [...r, ...new Array(width - r.length).fill('')] : r));
+  const padded = all.map((r) =>
+    r.length < width ? [...r, ...new Array(width - r.length).fill('')] : r,
+  );
   let headers: string[];
   let rows: string[][];
   if (opts.header && padded.length) {
@@ -76,7 +88,8 @@ export function parseCsvText(text: string, opts: CsvOptions = defaultCsvOptions)
     seen.set(h, n + 1);
     return n ? `${h} (${n + 1})` : h;
   });
-  const decimalComma = opts.decimalComma === 'auto' ? detectDecimalComma(rows, delimiter) : opts.decimalComma;
+  const decimalComma =
+    opts.decimalComma === 'auto' ? detectDecimalComma(rows, delimiter) : opts.decimalComma;
   const errors = res.errors
     .filter((e) => e.code !== 'UndetectableDelimiter')
     .slice(0, 5)
@@ -104,7 +117,9 @@ export function detectType(values: string[], decimalComma: boolean): DetectedTyp
   if (nums === present.length) {
     // Leading zeros ("007") suggest identifiers, not quantities
     const leadingZero = present.some((v) => /^0\d/.test(v.trim()));
-    return leadingZero ? { type: 'text', confidence: 'medium' } : { type: 'number', confidence: 'high' };
+    return leadingZero
+      ? { type: 'text', confidence: 'medium' }
+      : { type: 'number', confidence: 'high' };
   }
   if (nums / present.length >= 0.8) return { type: 'number', confidence: 'medium' };
   const dates = present.filter((v) => parseDate(v) !== null).length;
@@ -112,7 +127,11 @@ export function detectType(values: string[], decimalComma: boolean): DetectedTyp
   const distinct = new Set(present.map((v) => v.trim())).size;
   const avgLen = present.reduce((a, v) => a + v.length, 0) / present.length;
   // Categories repeat: require at least one repeated value (all-unique short strings are names/IDs → text)
-  if (avgLen <= 24 && distinct < present.length && (distinct <= 12 || distinct <= present.length * 0.5)) {
+  if (
+    avgLen <= 24 &&
+    distinct < present.length &&
+    (distinct <= 12 || distinct <= present.length * 0.5)
+  ) {
     return { type: 'category', confidence: distinct <= 6 ? 'high' : 'medium' };
   }
   return { type: 'text', confidence: 'medium' };
@@ -144,7 +163,8 @@ export interface ImportMapping {
   columns: ColumnMapping[];
 }
 
-const SUBJECT_HEADER = /^(subject|subj|participant|person|id|pid|sid|name|code)\b|(_|\s)id$|^subject.?id$/i;
+const SUBJECT_HEADER =
+  /^(subject|subj|participant|person|id|pid|sid|name|code)\b|(_|\s)id$|^subject.?id$/i;
 
 export function inferMapping(parsed: ParsedCsv, appendTo?: Study | null): ImportMapping {
   const cols = parsed.headers.map((_h, i) => parsed.rows.map((r) => r[i] ?? ''));
@@ -201,7 +221,11 @@ function cellFrom(raw: string, type: VariableType, decimalComma: boolean): CellV
   return parseInput(raw, type);
 }
 
-export function buildImport(parsed: ParsedCsv, mapping: ImportMapping, target: ImportTarget): ImportSummary {
+export function buildImport(
+  parsed: ParsedCsv,
+  mapping: ImportMapping,
+  target: ImportTarget,
+): ImportSummary {
   const base = target.kind === 'new' ? newStudy(target.name || 'Imported study') : target.study;
   const variables = [...base.variables];
   const colToVar = new Map<number, { id: string; type: VariableType }>();
@@ -209,12 +233,17 @@ export function buildImport(parsed: ParsedCsv, mapping: ImportMapping, target: I
   let matched = 0;
   for (const c of mapping.columns) {
     if (!c.include || c.index === mapping.subjectIndex) continue;
-    const existing = target.kind === 'append' && c.targetId ? variables.find((v) => v.id === c.targetId) : null;
+    const existing =
+      target.kind === 'append' && c.targetId ? variables.find((v) => v.id === c.targetId) : null;
     if (existing) {
       colToVar.set(c.index, { id: existing.id, type: existing.type });
       matched++;
     } else {
-      const v = newVariable(c.name.trim() || c.header, c.type, c.type === 'number' ? c.unit.trim() || undefined : undefined);
+      const v = newVariable(
+        c.name.trim() || c.header,
+        c.type,
+        c.type === 'number' ? c.unit.trim() || undefined : undefined,
+      );
       variables.push(v);
       colToVar.set(c.index, { id: v.id, type: v.type });
       created++;
@@ -230,7 +259,11 @@ export function buildImport(parsed: ParsedCsv, mapping: ImportMapping, target: I
       if (cell === null) empty++;
       else {
         values[v.id] = cell;
-        if ((v.type === 'number' && typeof cell !== 'number') || (v.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(String(cell)))) invalid++;
+        if (
+          (v.type === 'number' && typeof cell !== 'number') ||
+          (v.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(String(cell)))
+        )
+          invalid++;
       }
     }
     const rawLabel = mapping.subjectIndex !== null ? (row[mapping.subjectIndex] ?? '').trim() : '';
@@ -251,7 +284,10 @@ export function buildImport(parsed: ParsedCsv, mapping: ImportMapping, target: I
 // ---------- Export ----------
 
 export function exportCsv(study: Study, delimiter: Delimiter = ','): string {
-  const headers = ['Subject', ...study.variables.map((v) => (v.unit ? `${v.name} [${v.unit}]` : v.name))];
+  const headers = [
+    'Subject',
+    ...study.variables.map((v) => (v.unit ? `${v.name} [${v.unit}]` : v.name)),
+  ];
   const rows = study.subjects.map((s) => [
     s.label,
     ...study.variables.map((v) => {

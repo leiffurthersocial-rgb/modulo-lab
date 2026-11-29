@@ -17,7 +17,13 @@ import {
   Upload,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { backupAll, createChart, exportStudyCsv, exportStudyJson, restoreBackup } from '@/store/actions';
+import {
+  backupAll,
+  createChart,
+  exportStudyCsv,
+  exportStudyJson,
+  restoreBackup,
+} from '@/store/actions';
 import { useApp } from '@/store/useApp';
 import { useUi } from '@/store/useUi';
 import { ALT } from '@/ui/icons';
@@ -90,16 +96,30 @@ export function CommandPalette() {
               className="h-12 w-full border-b border-line bg-transparent px-4 text-base text-fg outline-none placeholder:text-fg-3"
             />
             <Command.List className="max-h-[min(420px,60vh)] overflow-auto py-1 scrollbar-thin">
-              <Command.Empty className="px-4 py-6 text-center text-sm text-fg-3">No results</Command.Empty>
+              <Command.Empty className="px-4 py-6 text-center text-sm text-fg-3">
+                No results
+              </Command.Empty>
               {study && (
                 <Group heading="Go to">
-                  <Item icon={<Table size={14} />} hint={`${ALT}1`} onSelect={run(() => app().setTab('data'))}>
+                  <Item
+                    icon={<Table size={14} />}
+                    hint={`${ALT}1`}
+                    onSelect={run(() => app().setTab('data'))}
+                  >
                     Data
                   </Item>
-                  <Item icon={<BarChart3 size={14} />} hint={`${ALT}2`} onSelect={run(() => app().setTab('charts'))}>
+                  <Item
+                    icon={<BarChart3 size={14} />}
+                    hint={`${ALT}2`}
+                    onSelect={run(() => app().setTab('charts'))}
+                  >
                     Charts
                   </Item>
-                  <Item icon={<Sigma size={14} />} hint={`${ALT}3`} onSelect={run(() => app().setTab('stats'))}>
+                  <Item
+                    icon={<Sigma size={14} />}
+                    hint={`${ALT}3`}
+                    onSelect={run(() => app().setTab('stats'))}
+                  >
                     Stats
                   </Item>
                 </Group>
@@ -136,7 +156,10 @@ export function CommandPalette() {
                   <Item icon={<FileJson size={14} />} onSelect={run(exportStudyJson)}>
                     Export study as JSON
                   </Item>
-                  <Item icon={<PanelRight size={14} />} onSelect={run(() => ui().toggleSidePanel())}>
+                  <Item
+                    icon={<PanelRight size={14} />}
+                    onSelect={run(() => ui().toggleSidePanel())}
+                  >
                     Toggle live chart panel
                   </Item>
                 </Group>
@@ -160,7 +183,10 @@ export function CommandPalette() {
                 <Item icon={<Plus size={14} />} onSelect={run(() => ui().setNewStudyOpen(true))}>
                   New study…
                 </Item>
-                <Item icon={<FlaskConical size={14} />} onSelect={run(() => void app().createExample())}>
+                <Item
+                  icon={<FlaskConical size={14} />}
+                  onSelect={run(() => void app().createExample())}
+                >
                   Add example study
                 </Item>
                 <Item icon={<Archive size={14} />} onSelect={run(() => void backupAll())}>

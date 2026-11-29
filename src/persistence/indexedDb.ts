@@ -44,8 +44,10 @@ export class IndexedDbStudyRepository implements StudyRepository {
         const open = this.factory.open(this.name, DB_VERSION);
         open.onupgradeneeded = () => {
           const db = open.result;
-          if (!db.objectStoreNames.contains('studies')) db.createObjectStore('studies', { keyPath: 'id' });
-          if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'id' });
+          if (!db.objectStoreNames.contains('studies'))
+            db.createObjectStore('studies', { keyPath: 'id' });
+          if (!db.objectStoreNames.contains('meta'))
+            db.createObjectStore('meta', { keyPath: 'id' });
         };
         open.onsuccess = () => resolve(open.result);
         open.onerror = () => reject(open.error);
@@ -56,7 +58,9 @@ export class IndexedDbStudyRepository implements StudyRepository {
 
   async list(): Promise<StudyMeta[]> {
     const db = await this.db();
-    const rows = await req(db.transaction('meta').objectStore('meta').getAll() as IDBRequest<StudyMeta[]>);
+    const rows = await req(
+      db.transaction('meta').objectStore('meta').getAll() as IDBRequest<StudyMeta[]>,
+    );
     return rows.sort((a, b) => b.updatedAt - a.updatedAt);
   }
 

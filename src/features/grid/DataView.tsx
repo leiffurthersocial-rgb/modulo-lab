@@ -33,7 +33,10 @@ export function DataView() {
         <DataGrid />
       </section>
       {side && (
-        <aside className="hidden w-[420px] shrink-0 flex-col border-l border-line xl:flex 2xl:w-[520px]" aria-label="Live chart">
+        <aside
+          className="hidden w-[420px] shrink-0 flex-col border-l border-line xl:flex 2xl:w-[520px]"
+          aria-label="Live chart"
+        >
           <Suspense fallback={null}>
             <SideChart />
           </Suspense>

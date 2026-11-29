@@ -38,7 +38,17 @@ export function Select({
   );
 }
 
-export function Card({ title, test, children, className }: { title: string; test?: string; children: ReactNode; className?: string }) {
+export function Card({
+  title,
+  test,
+  children,
+  className,
+}: {
+  title: string;
+  test?: string;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <section className={clsx('rounded-lg border border-line bg-bg', className)}>
       <header className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-2.5">
@@ -64,7 +74,13 @@ export function KV({ rows }: { rows: [ReactNode, ReactNode][] }) {
   );
 }
 
-export function Interpretation({ children, tone = 'default' }: { children: ReactNode; tone?: 'default' | 'warn' }) {
+export function Interpretation({
+  children,
+  tone = 'default',
+}: {
+  children: ReactNode;
+  tone?: 'default' | 'warn';
+}) {
   return (
     <p
       className={clsx(
@@ -82,7 +98,15 @@ export function Assumption({ children }: { children: ReactNode }) {
 }
 
 /** Mounts a DOM node produced by a plotting function. */
-export function PlotHost({ make, deps, className }: { make: () => Element; deps: unknown[]; className?: string }) {
+export function PlotHost({
+  make,
+  deps,
+  className,
+}: {
+  make: () => Element;
+  deps: unknown[];
+  className?: string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!ref.current) return;

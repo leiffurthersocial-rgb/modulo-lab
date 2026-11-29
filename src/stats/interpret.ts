@@ -26,7 +26,12 @@ export function correlationStrength(r: number): string {
   return 'Very strong';
 }
 
-export function interpretCorrelation(r: number, p: number, n: number, method: 'pearson' | 'spearman'): string {
+export function interpretCorrelation(
+  r: number,
+  p: number,
+  n: number,
+  method: 'pearson' | 'spearman',
+): string {
   const strength = correlationStrength(r);
   const dir = Math.abs(r) < 0.1 ? '' : r > 0 ? ' positive' : ' negative';
   const name = method === 'pearson' ? 'Pearson r' : 'Spearman ρ';
@@ -42,8 +47,14 @@ export function effectSizeLabel(d: number): string {
   return 'large';
 }
 
-export function interpretDifference(p: number, d: number | null, testName: string, nText: string): string {
-  const sig = p < 0.05 ? 'Statistically significant difference' : 'No statistically significant difference';
+export function interpretDifference(
+  p: number,
+  d: number | null,
+  testName: string,
+  nText: string,
+): string {
+  const sig =
+    p < 0.05 ? 'Statistically significant difference' : 'No statistically significant difference';
   const eff = d === null ? '' : `, ${effectSizeLabel(d)} effect (d = ${fmt(d)})`;
   return `${sig}${eff}, ${formatP(p)}. ${testName}, ${nText}.`;
 }

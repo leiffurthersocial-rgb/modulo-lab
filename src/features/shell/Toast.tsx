@@ -13,7 +13,11 @@ export function ToastHost() {
   }, [toast, dismiss]);
   if (!toast) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-5 z-[70] flex justify-center px-4" role="status" aria-live="polite">
+    <div
+      className="pointer-events-none fixed inset-x-0 bottom-5 z-[70] flex justify-center px-4"
+      role="status"
+      aria-live="polite"
+    >
       <div
         key={toast.id}
         className={clsx(
@@ -35,7 +39,12 @@ export function ToastHost() {
             {toast.action.label}
           </button>
         )}
-        <button type="button" aria-label="Dismiss" onClick={dismiss} className="rounded p-1 opacity-60 hover:opacity-100">
+        <button
+          type="button"
+          aria-label="Dismiss"
+          onClick={dismiss}
+          className="rounded p-1 opacity-60 hover:opacity-100"
+        >
           <X size={13} />
         </button>
       </div>

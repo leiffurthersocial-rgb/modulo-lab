@@ -34,7 +34,11 @@ function pearsonCore(x: number[], y: number[]): number {
   return Math.max(-1, Math.min(1, sxy / Math.sqrt(sxx * syy)));
 }
 
-function finish(method: CorrelationResult['method'], r: number, n: number): CorrelationResult | null {
+function finish(
+  method: CorrelationResult['method'],
+  r: number,
+  n: number,
+): CorrelationResult | null {
   if (n < 3 || Number.isNaN(r)) return null;
   const df = n - 2;
   const t = Math.abs(r) === 1 ? Math.sign(r) * Infinity : r * Math.sqrt(df / (1 - r * r));
@@ -73,7 +77,9 @@ export function correlationMatrix(
   method: 'pearson' | 'spearman' = 'pearson',
 ): (CorrelationResult | null)[][] {
   const k = columns.length;
-  const out: (CorrelationResult | null)[][] = Array.from({ length: k }, () => new Array(k).fill(null));
+  const out: (CorrelationResult | null)[][] = Array.from({ length: k }, () =>
+    new Array(k).fill(null),
+  );
   for (let i = 0; i < k; i++) {
     for (let j = i; j < k; j++) {
       const r = correlation(method, columns[i], columns[j]);

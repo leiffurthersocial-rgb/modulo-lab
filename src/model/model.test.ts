@@ -9,7 +9,14 @@ import { migrateStudy } from './migrations';
 import * as ops from './ops';
 import { exampleStudy } from './seed';
 import { SUBJECT_COLUMN } from './types';
-import { convertValue, formatNumber, isInvalid, parseDate, parseInput, parseNumber } from './values';
+import {
+  convertValue,
+  formatNumber,
+  isInvalid,
+  parseDate,
+  parseInput,
+  parseNumber,
+} from './values';
 
 describe('parseNumber', () => {
   it.each([
@@ -24,7 +31,9 @@ describe('parseNumber', () => {
     ['.5', 0.5],
     ['−2', -2],
   ])('%s → %s', (raw, n) => expect(parseNumber(raw)).toBe(n));
-  it.each(['', 'abc', '82kg', '1.2.3', '--1'])('%s → null', (raw) => expect(parseNumber(raw)).toBeNull());
+  it.each(['', 'abc', '82kg', '1.2.3', '--1'])('%s → null', (raw) =>
+    expect(parseNumber(raw)).toBeNull(),
+  );
 });
 
 describe('parseDate', () => {

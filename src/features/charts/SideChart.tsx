@@ -23,7 +23,14 @@ export default function SideChart() {
           {ready ? 'See your data while you type.' : 'Add a numeric variable to start charting.'}
         </p>
         {ready && (
-          <Button className="mt-4" size="sm" onClick={() => { create(); setTab('data'); }}>
+          <Button
+            className="mt-4"
+            size="sm"
+            onClick={() => {
+              create();
+              setTab('data');
+            }}
+          >
             Create chart
           </Button>
         )}

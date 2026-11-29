@@ -25,7 +25,8 @@ export const ChartCanvas = memo(function ChartCanvas({
   const ref = useRef<HTMLDivElement>(null);
   const [fitW, setFitW] = useState<number | null>(null);
   useUi((s) => s.theme); // re-render on theme change
-  const appDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+  const appDark =
+    typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
   useLayoutEffect(() => {
     if (!fit || !ref.current) return;
     const host = ref.current;

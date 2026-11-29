@@ -13,7 +13,16 @@ export const PALETTES: PaletteDef[] = [
     id: 'okabe',
     name: 'Okabe–Ito',
     note: 'Colour-blind safe',
-    colors: ['#0072B2', '#E69F00', '#009E73', '#CC79A7', '#56B4E9', '#D55E00', '#F0E442', '#000000'],
+    colors: [
+      '#0072B2',
+      '#E69F00',
+      '#009E73',
+      '#CC79A7',
+      '#56B4E9',
+      '#D55E00',
+      '#F0E442',
+      '#000000',
+    ],
   },
   {
     id: 'tol',
@@ -60,8 +69,18 @@ export interface ChartColors {
 }
 
 export function themeColors(theme: Exclude<ChartTheme, 'auto'>): ChartColors {
-  if (theme === 'dark') return { bg: '#1c1b19', fg: '#ecebe8', muted: '#a19d95', grid: '#34322e', rule: '#57534d' };
+  if (theme === 'dark')
+    return { bg: '#1c1b19', fg: '#ecebe8', muted: '#a19d95', grid: '#34322e', rule: '#57534d' };
   return { bg: '#ffffff', fg: '#23211e', muted: '#6b665e', grid: '#ebe8e2', rule: '#b9b4ab' };
 }
 
-export const SYMBOLS = ['circle', 'square', 'triangle', 'diamond', 'cross', 'star', 'wye', 'times'] as const;
+export const SYMBOLS = [
+  'circle',
+  'square',
+  'triangle',
+  'diamond',
+  'cross',
+  'star',
+  'wye',
+  'times',
+] as const;

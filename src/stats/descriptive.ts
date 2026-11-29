@@ -161,7 +161,7 @@ export function tukeyFences(xs: readonly Maybe[]): { lo: number; hi: number } | 
 export function rank(xs: readonly number[]): number[] {
   const idx = xs.map((x, i) => [x, i] as const).sort((a, b) => a[0] - b[0]);
   const r = new Array<number>(xs.length);
-  for (let i = 0; i < idx.length; ) {
+  for (let i = 0; i < idx.length;) {
     let j = i;
     while (j + 1 < idx.length && idx[j + 1][0] === idx[i][0]) j++;
     const avg = (i + j) / 2 + 1;
@@ -186,7 +186,12 @@ export function completePairs(xs: readonly Maybe[], ys: readonly Maybe[]): [numb
   for (let i = 0; i < n; i++) {
     const x = xs[i];
     const y = ys[i];
-    if (typeof x === 'number' && Number.isFinite(x) && typeof y === 'number' && Number.isFinite(y)) {
+    if (
+      typeof x === 'number' &&
+      Number.isFinite(x) &&
+      typeof y === 'number' &&
+      Number.isFinite(y)
+    ) {
       a.push(x);
       b.push(y);
     }

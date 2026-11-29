@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { exampleStudy } from '@/model/seed';
 import { matchFilter, parseClipboard, computeOrder, toTSV } from '@/features/grid/view';
-import { buildImport, detectType, exportCsv, inferMapping, normaliseNumber, parseCsvText, splitUnit } from './csv';
+import {
+  buildImport,
+  detectType,
+  exportCsv,
+  inferMapping,
+  normaliseNumber,
+  parseCsvText,
+  splitUnit,
+} from './csv';
 
 describe('parseCsvText', () => {
   it('handles BOM, quotes, embedded newlines and auto comma delimiter', () => {
@@ -21,7 +29,11 @@ describe('parseCsvText', () => {
     expect(normaliseNumber('1.234,5', true)).toBe(1234.5);
   });
   it('detects tabs and the no-header option', () => {
-    const p = parseCsvText('1\t2\n3\t4', { delimiter: 'auto', decimalComma: 'auto', header: false });
+    const p = parseCsvText('1\t2\n3\t4', {
+      delimiter: 'auto',
+      decimalComma: 'auto',
+      header: false,
+    });
     expect(p.delimiter).toBe('\t');
     expect(p.headers).toEqual(['Column 1', 'Column 2']);
     expect(p.rows).toHaveLength(2);
@@ -39,7 +51,10 @@ describe('type detection & mapping', () => {
     expect(detectType(['007', '012'], false).type).toBe('text');
     expect(detectType(['2026-01-02', '02.01.2026'], false).type).toBe('date');
     expect(detectType(['A', 'B', 'A', 'B', 'A'], false).type).toBe('category');
-    expect(detectType(['a long free text answer here', 'another quite different answer', 'third'], false).type).toBe('text');
+    expect(
+      detectType(['a long free text answer here', 'another quite different answer', 'third'], false)
+        .type,
+    ).toBe('text');
   });
   it('splits units from headers', () => {
     expect(splitUnit('Bodyweight (kg)')).toEqual({ name: 'Bodyweight', unit: 'kg' });
@@ -56,13 +71,24 @@ describe('type detection & mapping', () => {
 
 describe('buildImport', () => {
   it('creates a study with missing values as null (never 0)', () => {
-    const p = parseCsvText('Subject,Weight [kg],Group\nS1,80,A\nS2,,B\nS3,NA,A\nS4,abc,B\nS5,71,A\nS6,90,B\nS7,66,A\nS8,77,B\n');
+    const p = parseCsvText(
+      'Subject,Weight [kg],Group\nS1,80,A\nS2,,B\nS3,NA,A\nS4,abc,B\nS5,71,A\nS6,90,B\nS7,66,A\nS8,77,B\n',
+    );
     const m = inferMapping(p);
     const sum = buildImport(p, m, { kind: 'new', name: 'T' });
     const w = sum.study.variables.find((v) => v.name === 'Weight')!;
     expect(w.unit).toBe('kg');
     expect(w.type).toBe('number');
-    expect(sum.study.subjects.map((s) => s.values[w.id] ?? null)).toEqual([80, null, null, 'abc', 71, 90, 66, 77]);
+    expect(sum.study.subjects.map((s) => s.values[w.id] ?? null)).toEqual([
+      80,
+      null,
+      null,
+      'abc',
+      71,
+      90,
+      66,
+      77,
+    ]);
     expect(sum.emptyCells).toBe(2);
     expect(sum.invalidCells).toBe(1);
     expect(sum.study.subjects.map((s) => s.label).slice(0, 4)).toEqual(['S1', 'S2', 'S3', 'S4']);
@@ -86,7 +112,9 @@ describe('round trip: export → import → export', () => {
     const p = parseCsvText(csv1);
     const sum = buildImport(p, inferMapping(p), { kind: 'new', name: s.name });
     // same variables, types and units
-    expect(sum.study.variables.map((v) => [v.name, v.type, v.unit])).toEqual(s.variables.map((v) => [v.name, v.type, v.unit]));
+    expect(sum.study.variables.map((v) => [v.name, v.type, v.unit])).toEqual(
+      s.variables.map((v) => [v.name, v.type, v.unit]),
+    );
     expect(exportCsv(sum.study)).toBe(csv1);
     // missing value survives as missing
     const pre = sum.study.variables.find((v) => v.name === 'Squat 1RM pre')!;
@@ -115,7 +143,10 @@ describe('grid view helpers', () => {
     expect(s.subjects.find((x) => x.id === desc[0])!.label).toBe('S07');
   });
   it('parses clipboard blocks from spreadsheets', () => {
-    expect(parseClipboard('1\t2\r\n3\t4\r\n')).toEqual([['1', '2'], ['3', '4']]);
+    expect(parseClipboard('1\t2\r\n3\t4\r\n')).toEqual([
+      ['1', '2'],
+      ['3', '4'],
+    ]);
     expect(parseClipboard('a\nb')).toEqual([['a'], ['b']]);
     expect(parseClipboard('"x\ty"\tz')).toEqual([['x\ty', 'z']]);
     expect(parseClipboard(toTSV([['a"b', 'c\nd']]))).toEqual([['a"b', 'c\nd']]);

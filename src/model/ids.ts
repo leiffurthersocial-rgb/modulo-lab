@@ -6,7 +6,9 @@ export function uid(prefix = ''): string {
   const c = globalThis.crypto;
   if (c?.randomUUID) return prefix + c.randomUUID().replace(/-/g, '').slice(0, 12);
   counter = (counter + 1) % 1e6;
-  return prefix + Date.now().toString(36) + counter.toString(36) + Math.random().toString(36).slice(2, 6);
+  return (
+    prefix + Date.now().toString(36) + counter.toString(36) + Math.random().toString(36).slice(2, 6)
+  );
 }
 
 /**

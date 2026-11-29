@@ -16,16 +16,30 @@ export function exportStudyCsv() {
 export function exportStudyJson() {
   const s = useApp.getState().study;
   if (!s) return;
-  downloadText(JSON.stringify(createBackup([s]), null, 2), `${slug(s.name)}.modulo.json`, 'application/json');
+  downloadText(
+    JSON.stringify(createBackup([s]), null, 2),
+    `${slug(s.name)}.modulo.json`,
+    'application/json',
+  );
 }
 
 export async function backupAll() {
   await useApp.getState().flush();
   const metas = await repository.list();
-  const studies = (await Promise.all(metas.map((m) => repository.get(m.id)))).filter((s): s is Study => !!s);
+  const studies = (await Promise.all(metas.map((m) => repository.get(m.id)))).filter(
+    (s): s is Study => !!s,
+  );
   const date = new Date().toISOString().slice(0, 10);
-  downloadText(JSON.stringify(createBackup(studies), null, 2), `modulo-lab-backup-${date}.json`, 'application/json');
-  useApp.getState().showToast({ message: `Backed up ${studies.length} ${studies.length === 1 ? 'study' : 'studies'}` });
+  downloadText(
+    JSON.stringify(createBackup(studies), null, 2),
+    `modulo-lab-backup-${date}.json`,
+    'application/json',
+  );
+  useApp
+    .getState()
+    .showToast({
+      message: `Backed up ${studies.length} ${studies.length === 1 ? 'study' : 'studies'}`,
+    });
 }
 
 export async function restoreBackup(file?: File | null) {

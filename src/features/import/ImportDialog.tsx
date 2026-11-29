@@ -25,7 +25,8 @@ const DELIMS: { value: CsvOptions['delimiter']; label: string }[] = [
   { value: '\t', label: 'Tab' },
   { value: '|', label: '|' },
 ];
-const delimName = (d: Delimiter) => (d === '\t' ? 'tab' : d === ',' ? 'comma' : d === ';' ? 'semicolon' : 'pipe');
+const delimName = (d: Delimiter) =>
+  d === '\t' ? 'tab' : d === ',' ? 'comma' : d === ';' ? 'semicolon' : 'pipe';
 
 export default function ImportDialog() {
   const file = useUi((s) => s.importFile);
@@ -56,7 +57,9 @@ export default function ImportDialog() {
   }, [parsed, target, study]);
 
   const setCol = (i: number, patch: Partial<ColumnMapping>) =>
-    setMapping((m) => m && { ...m, columns: m.columns.map((c) => (c.index === i ? { ...c, ...patch } : c)) });
+    setMapping(
+      (m) => m && { ...m, columns: m.columns.map((c) => (c.index === i ? { ...c, ...patch } : c)) },
+    );
 
   const doImport = async () => {
     if (!parsed || !mapping) return;
@@ -71,7 +74,10 @@ export default function ImportDialog() {
         action: { label: 'Undo', run: () => useApp.getState().undo() },
       });
     } else {
-      const sum = buildImport(parsed, mapping, { kind: 'new', name: studyName.trim() || 'Imported study' });
+      const sum = buildImport(parsed, mapping, {
+        kind: 'new',
+        name: studyName.trim() || 'Imported study',
+      });
       await app.addStudy(sum.study);
       app.setTab('data');
       close();
@@ -82,22 +88,38 @@ export default function ImportDialog() {
     }
   };
 
-  const included = mapping?.columns.filter((c) => c.include && c.index !== mapping.subjectIndex).length ?? 0;
+  const included =
+    mapping?.columns.filter((c) => c.include && c.index !== mapping.subjectIndex).length ?? 0;
 
   return (
     <Modal
       open
       onOpenChange={(o) => !o && close()}
       title="Import CSV"
-      description={parsed ? `${fileName || 'Pasted data'} · ${parsed.rows.length} rows · ${parsed.headers.length} columns · ${delimName(parsed.delimiter)}-separated${parsed.decimalComma ? ' · decimal comma' : ''}` : 'Drop a file, choose one, or paste data from a spreadsheet.'}
+      description={
+        parsed
+          ? `${fileName || 'Pasted data'} · ${parsed.rows.length} rows · ${parsed.headers.length} columns · ${delimName(parsed.delimiter)}-separated${parsed.decimalComma ? ' · decimal comma' : ''}`
+          : 'Drop a file, choose one, or paste data from a spreadsheet.'
+      }
       width={parsed ? 920 : 560}
       footer={
         parsed && mapping ? (
           <>
-            <Button variant="ghost" onClick={() => { setText(null); setMapping(null); }}>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setText(null);
+                setMapping(null);
+              }}
+            >
               Back
             </Button>
-            <Button variant="primary" onClick={() => void doImport()} disabled={!parsed.rows.length || (!included && mapping.subjectIndex === null)} data-testid="import-confirm">
+            <Button
+              variant="primary"
+              onClick={() => void doImport()}
+              disabled={!parsed.rows.length || (!included && mapping.subjectIndex === null)}
+              data-testid="import-confirm"
+            >
               Import {parsed.rows.length} subjects
             </Button>
           </>
@@ -125,7 +147,9 @@ export default function ImportDialog() {
           >
             <FileUp size={20} className="text-fg-3" />
             <span className="mt-2 text-sm font-medium">Drop a CSV here or click to choose</span>
-            <span className="mt-0.5 text-xs text-fg-3">Comma, semicolon or tab separated · decimal commas OK</span>
+            <span className="mt-0.5 text-xs text-fg-3">
+              Comma, semicolon or tab separated · decimal commas OK
+            </span>
             <input
               type="file"
               accept=".csv,.tsv,.txt,text/csv,text/plain"
@@ -145,7 +169,15 @@ export default function ImportDialog() {
               className="h-28 w-full resize-none rounded border border-line bg-bg p-2.5 font-mono text-xs text-fg outline-none placeholder:font-sans placeholder:text-fg-3 focus:border-accent"
             />
             <div className="mt-2 flex justify-end">
-              <Button size="sm" disabled={!paste.trim()} onClick={() => { setFileName(''); setStudyName('Pasted data'); setText(paste); }}>
+              <Button
+                size="sm"
+                disabled={!paste.trim()}
+                onClick={() => {
+                  setFileName('');
+                  setStudyName('Pasted data');
+                  setText(paste);
+                }}
+              >
                 Use pasted data
               </Button>
             </div>
@@ -158,14 +190,21 @@ export default function ImportDialog() {
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
               <div className="flex items-center gap-2 text-sm">
                 <span className="text-xs text-fg-2">Delimiter</span>
-                <Segmented ariaLabel="Delimiter" value={opts.delimiter} onChange={(d) => setOpts({ ...opts, delimiter: d })} options={DELIMS} />
+                <Segmented
+                  ariaLabel="Delimiter"
+                  value={opts.delimiter}
+                  onChange={(d) => setOpts({ ...opts, delimiter: d })}
+                  options={DELIMS}
+                />
               </div>
               <div className="flex items-center gap-2 text-sm">
                 <span className="text-xs text-fg-2">Decimal</span>
                 <Segmented<string>
                   ariaLabel="Decimal separator"
                   value={String(opts.decimalComma)}
-                  onChange={(v) => setOpts({ ...opts, decimalComma: v === 'auto' ? 'auto' : v === 'true' })}
+                  onChange={(v) =>
+                    setOpts({ ...opts, decimalComma: v === 'auto' ? 'auto' : v === 'true' })
+                  }
                   options={[
                     { value: 'auto', label: 'Auto' },
                     { value: 'false', label: '1.5' },
@@ -174,7 +213,11 @@ export default function ImportDialog() {
                 />
               </div>
               <div className="w-44">
-                <Switch label={<span className="text-xs text-fg-2">First row is header</span>} checked={opts.header} onChange={(v) => setOpts({ ...opts, header: v })} />
+                <Switch
+                  label={<span className="text-xs text-fg-2">First row is header</span>}
+                  checked={opts.header}
+                  onChange={(v) => setOpts({ ...opts, header: v })}
+                />
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2.5">
@@ -184,26 +227,47 @@ export default function ImportDialog() {
                 onChange={setTarget}
                 options={[
                   { value: 'new', label: 'New study' },
-                  { value: 'append', label: study ? `Append to “${study.name}”` : 'Append', disabled: !study },
+                  {
+                    value: 'append',
+                    label: study ? `Append to “${study.name}”` : 'Append',
+                    disabled: !study,
+                  },
                 ]}
               />
               {target === 'new' ? (
-                <Input aria-label="New study name" className="h-7 max-w-xs" value={studyName} onChange={(e) => setStudyName(e.target.value)} placeholder="Study name" />
+                <Input
+                  aria-label="New study name"
+                  className="h-7 max-w-xs"
+                  value={studyName}
+                  onChange={(e) => setStudyName(e.target.value)}
+                  placeholder="Study name"
+                />
               ) : (
-                <span className="text-xs text-fg-2">Columns are matched to existing variables by name; others become new variables.</span>
+                <span className="text-xs text-fg-2">
+                  Columns are matched to existing variables by name; others become new variables.
+                </span>
               )}
             </div>
-            {parsed.errors.length > 0 && <p className="text-xs text-warn">{parsed.errors.join(' · ')}</p>}
+            {parsed.errors.length > 0 && (
+              <p className="text-xs text-warn">{parsed.errors.join(' · ')}</p>
+            )}
 
             {/* Mapping */}
             <div className="-mx-5 overflow-x-auto px-5 scrollbar-thin">
               <table className="w-full min-w-[760px] text-sm" data-testid="import-mapping">
                 <thead>
                   <tr className="border-b border-line text-left text-xs text-fg-2">
-                    <th className="w-8 py-2 font-medium" title="Include">✓</th>
+                    <th className="w-8 py-2 font-medium" title="Include">
+                      ✓
+                    </th>
                     <th className="py-2 font-medium">CSV column</th>
                     <th className="py-2 font-medium">Sample</th>
-                    <th className="w-16 py-2 text-center font-medium" title="Use as subject name / ID">Subject</th>
+                    <th
+                      className="w-16 py-2 text-center font-medium"
+                      title="Use as subject name / ID"
+                    >
+                      Subject
+                    </th>
                     <th className="py-2 font-medium">Variable name</th>
                     <th className="py-2 font-medium">Type</th>
                     <th className="w-24 py-2 font-medium">Unit</th>
@@ -212,16 +276,42 @@ export default function ImportDialog() {
                 <tbody>
                   {mapping.columns.map((c) => {
                     const isSubject = mapping.subjectIndex === c.index;
-                    const samples = parsed.rows.slice(0, 3).map((r) => r[c.index]).filter(Boolean);
-                    const existing = target === 'append' && c.targetId ? study?.variables.find((v) => v.id === c.targetId) : null;
+                    const samples = parsed.rows
+                      .slice(0, 3)
+                      .map((r) => r[c.index])
+                      .filter(Boolean);
+                    const existing =
+                      target === 'append' && c.targetId
+                        ? study?.variables.find((v) => v.id === c.targetId)
+                        : null;
                     const off = !c.include && !isSubject;
                     return (
-                      <tr key={c.index} className={clsx('border-b border-line last:border-0', off && 'opacity-45')}>
+                      <tr
+                        key={c.index}
+                        className={clsx('border-b border-line last:border-0', off && 'opacity-45')}
+                      >
                         <td className="py-1.5">
-                          <input type="checkbox" aria-label={`Include ${c.header}`} checked={c.include || isSubject} disabled={isSubject} onChange={(e) => setCol(c.index, { include: e.target.checked })} className="accent-[var(--accent)]" />
+                          <input
+                            type="checkbox"
+                            aria-label={`Include ${c.header}`}
+                            checked={c.include || isSubject}
+                            disabled={isSubject}
+                            onChange={(e) => setCol(c.index, { include: e.target.checked })}
+                            className="accent-[var(--accent)]"
+                          />
                         </td>
-                        <td className="max-w-[160px] truncate py-1.5 pr-3 font-medium" title={c.header}>{c.header}</td>
-                        <td className="max-w-[180px] truncate py-1.5 pr-3 font-mono text-xs text-fg-2" title={samples.join(', ')}>{samples.join(' · ') || <span className="text-fg-3">empty</span>}</td>
+                        <td
+                          className="max-w-[160px] truncate py-1.5 pr-3 font-medium"
+                          title={c.header}
+                        >
+                          {c.header}
+                        </td>
+                        <td
+                          className="max-w-[180px] truncate py-1.5 pr-3 font-mono text-xs text-fg-2"
+                          title={samples.join(', ')}
+                        >
+                          {samples.join(' · ') || <span className="text-fg-3">empty</span>}
+                        </td>
                         <td className="py-1.5 text-center">
                           <input
                             type="radio"
@@ -229,7 +319,9 @@ export default function ImportDialog() {
                             aria-label={`Use ${c.header} as subject ID`}
                             checked={isSubject}
                             onChange={() => setMapping({ ...mapping, subjectIndex: c.index })}
-                            onClick={() => isSubject && setMapping({ ...mapping, subjectIndex: null })}
+                            onClick={() =>
+                              isSubject && setMapping({ ...mapping, subjectIndex: null })
+                            }
                             className="accent-[var(--accent)]"
                           />
                         </td>
@@ -237,9 +329,18 @@ export default function ImportDialog() {
                           {isSubject ? (
                             <span className="text-xs text-fg-3">Subject ID column</span>
                           ) : existing ? (
-                            <span className="text-xs text-fg-2">→ existing <span className="font-medium text-fg">{existing.name}</span></span>
+                            <span className="text-xs text-fg-2">
+                              → existing{' '}
+                              <span className="font-medium text-fg">{existing.name}</span>
+                            </span>
                           ) : (
-                            <Input aria-label={`Name for ${c.header}`} className="h-7" value={c.name} onChange={(e) => setCol(c.index, { name: e.target.value })} disabled={off} />
+                            <Input
+                              aria-label={`Name for ${c.header}`}
+                              className="h-7"
+                              value={c.name}
+                              onChange={(e) => setCol(c.index, { name: e.target.value })}
+                              disabled={off}
+                            />
                           )}
                         </td>
                         <td className="py-1.5 pr-2">
@@ -248,19 +349,41 @@ export default function ImportDialog() {
                               aria-label={`Type for ${c.header}`}
                               value={c.type}
                               disabled={off || !!existing}
-                              onChange={(e) => setCol(c.index, { type: e.target.value as VariableType })}
-                              className={clsx('h-7 rounded border bg-bg px-1.5 text-sm outline-none focus:border-accent', c.confidence === 'medium' && !existing ? 'border-warn/60' : 'border-line')}
-                              title={c.confidence === 'medium' ? 'Detected with medium confidence: please check' : 'Detected'}
+                              onChange={(e) =>
+                                setCol(c.index, { type: e.target.value as VariableType })
+                              }
+                              className={clsx(
+                                'h-7 rounded border bg-bg px-1.5 text-sm outline-none focus:border-accent',
+                                c.confidence === 'medium' && !existing
+                                  ? 'border-warn/60'
+                                  : 'border-line',
+                              )}
+                              title={
+                                c.confidence === 'medium'
+                                  ? 'Detected with medium confidence: please check'
+                                  : 'Detected'
+                              }
                             >
-                              {(['number', 'category', 'text', 'date'] as VariableType[]).map((t) => (
-                                <option key={t} value={t}>{TYPE_LABEL[t]}</option>
-                              ))}
+                              {(['number', 'category', 'text', 'date'] as VariableType[]).map(
+                                (t) => (
+                                  <option key={t} value={t}>
+                                    {TYPE_LABEL[t]}
+                                  </option>
+                                ),
+                              )}
                             </select>
                           )}
                         </td>
                         <td className="py-1.5">
                           {!isSubject && c.type === 'number' && !existing && (
-                            <Input aria-label={`Unit for ${c.header}`} className="h-7" value={c.unit} onChange={(e) => setCol(c.index, { unit: e.target.value })} placeholder="—" disabled={off} />
+                            <Input
+                              aria-label={`Unit for ${c.header}`}
+                              className="h-7"
+                              value={c.unit}
+                              onChange={(e) => setCol(c.index, { unit: e.target.value })}
+                              placeholder="—"
+                              disabled={off}
+                            />
                           )}
                         </td>
                       </tr>
@@ -270,8 +393,11 @@ export default function ImportDialog() {
               </table>
             </div>
             <p className="text-xs text-fg-3">
-              {mapping.subjectIndex === null ? 'No subject column selected: IDs will be generated (S01, S02, …). ' : ''}
-              Empty cells and NA / n/a / – are imported as missing. Values that don’t fit a column’s type are kept and flagged.
+              {mapping.subjectIndex === null
+                ? 'No subject column selected: IDs will be generated (S01, S02, …). '
+                : ''}
+              Empty cells and NA / n/a / – are imported as missing. Values that don’t fit a column’s
+              type are kept and flagged.
             </p>
           </div>
         )

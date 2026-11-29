@@ -6,7 +6,9 @@ const v =
     opacityValue === undefined || opacityValue === '1'
       ? `var(--${name})`
       : `color-mix(in oklch, var(--${name}) ${
-          isNaN(Number(opacityValue)) ? `calc(${opacityValue} * 100%)` : `${Math.round(Number(opacityValue) * 100)}%`
+          isNaN(Number(opacityValue))
+            ? `calc(${opacityValue} * 100%)`
+            : `${Math.round(Number(opacityValue) * 100)}%`
         }, transparent)`;
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
@@ -49,7 +51,10 @@ export default {
       transitionTimingFunction: { out: 'cubic-bezier(.2,.8,.2,1)' },
       transitionDuration: { DEFAULT: '140ms' },
       keyframes: {
-        'fade-in': { from: { opacity: 0, transform: 'translateY(-2px)' }, to: { opacity: 1, transform: 'none' } },
+        'fade-in': {
+          from: { opacity: 0, transform: 'translateY(-2px)' },
+          to: { opacity: 1, transform: 'none' },
+        },
       },
       animation: { 'fade-in': 'fade-in 140ms cubic-bezier(.2,.8,.2,1)' },
     },

@@ -1,4 +1,13 @@
-import { clean, completePairs, mean, rank, sd, tieSizes, variance, type Maybe } from './descriptive';
+import {
+  clean,
+  completePairs,
+  mean,
+  rank,
+  sd,
+  tieSizes,
+  variance,
+  type Maybe,
+} from './descriptive';
 import { chiSqUpperP, fUpperP, tQuantile, tTwoSidedP } from './distributions';
 import { normalCdf, normalUpper } from './special';
 
@@ -27,7 +36,11 @@ function cohen(a: number[], b: number[]) {
 }
 
 /** Welch's unequal-variance t-test (R t.test default; SciPy ttest_ind(equal_var=False)). */
-export function welchTTest(xs: readonly Maybe[], ys: readonly Maybe[], level = 0.95): TTestResult | null {
+export function welchTTest(
+  xs: readonly Maybe[],
+  ys: readonly Maybe[],
+  level = 0.95,
+): TTestResult | null {
   const a = clean(xs);
   const b = clean(ys);
   const n1 = a.length;
@@ -55,7 +68,11 @@ export function welchTTest(xs: readonly Maybe[], ys: readonly Maybe[], level = 0
 }
 
 /** Paired t-test on complete pairs (R t.test(paired = TRUE); SciPy ttest_rel). */
-export function pairedTTest(xs: readonly Maybe[], ys: readonly Maybe[], level = 0.95): TTestResult | null {
+export function pairedTTest(
+  xs: readonly Maybe[],
+  ys: readonly Maybe[],
+  level = 0.95,
+): TTestResult | null {
   const [a, b] = completePairs(xs, ys);
   const n = a.length;
   if (n < 2) return null;
@@ -192,7 +209,16 @@ export function mannWhitney(xs: readonly Maybe[], ys: readonly Maybe[]): MannWhi
       for (let w = 0; w <= Math.floor(u); w++) s += counts[w];
       p = s / total;
     }
-    return { test: 'mann-whitney', u, n1, n2, p: Math.min(1, 2 * p), exact: true, z: null, rankBiserial };
+    return {
+      test: 'mann-whitney',
+      u,
+      n1,
+      n2,
+      p: Math.min(1, 2 * p),
+      exact: true,
+      z: null,
+      rankBiserial,
+    };
   }
   const N = n1 + n2;
   const tieTerm = ties.reduce((acc, t) => acc + t ** 3 - t, 0) / (N * (N - 1));

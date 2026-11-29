@@ -26,7 +26,9 @@ function Option({
       data-testid={testId}
       className={
         'group flex w-full items-start gap-3 rounded-lg border p-4 text-left transition-colors ' +
-        (primary ? 'border-accent/40 bg-accent-soft/40 hover:border-accent' : 'border-line hover:border-line-strong hover:bg-surface')
+        (primary
+          ? 'border-accent/40 bg-accent-soft/40 hover:border-accent'
+          : 'border-line hover:border-line-strong hover:bg-surface')
       }
     >
       <span className={'mt-0.5 ' + (primary ? 'text-accent' : 'text-fg-2')}>{icon}</span>
@@ -47,7 +49,8 @@ export function Welcome() {
       <div className="w-full max-w-md">
         <h1 className="text-xl font-semibold text-fg">Welcome to Modulo Lab</h1>
         <p className="mt-1.5 text-base text-fg-2">
-          Enter data from small studies, see it charted instantly, and run the right test, all on your device.
+          Enter data from small studies, see it charted instantly, and run the right test, all on
+          your device.
         </p>
         <div className="mt-8 space-y-2">
           <Option
@@ -73,7 +76,8 @@ export function Welcome() {
           />
         </div>
         <p className="mt-8 text-xs text-fg-3">
-          Everything stays in this browser. Use Export → Backup to keep a copy. Press <Kbd>{MOD}K</Kbd> anytime.
+          Everything stays in this browser. Use Export → Backup to keep a copy. Press{' '}
+          <Kbd>{MOD}K</Kbd> anytime.
         </p>
       </div>
     </div>

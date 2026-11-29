@@ -1,4 +1,9 @@
-import { forwardRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
+import {
+  forwardRef,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from 'react';
 import clsx from 'clsx';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -109,10 +114,13 @@ export function Segmented<T extends string>({
         if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
         const enabled = options.filter((o) => !o.disabled);
         const i = enabled.findIndex((o) => o.value === value);
-        const next = enabled[(i + (e.key === 'ArrowRight' ? 1 : -1) + enabled.length) % enabled.length];
+        const next =
+          enabled[(i + (e.key === 'ArrowRight' ? 1 : -1) + enabled.length) % enabled.length];
         onChange(next.value);
         e.preventDefault();
-        const el = (e.currentTarget as HTMLElement).querySelector<HTMLElement>(`[data-value="${next.value}"]`);
+        const el = (e.currentTarget as HTMLElement).querySelector<HTMLElement>(
+          `[data-value="${next.value}"]`,
+        );
         el?.focus();
       }}
     >
@@ -130,7 +138,9 @@ export function Segmented<T extends string>({
           className={clsx(
             'inline-flex items-center justify-center gap-1 rounded-[4px] font-medium disabled:opacity-35',
             size === 'sm' ? 'h-6 px-2 text-xs' : 'h-7 px-2.5 text-sm',
-            o.value === value ? 'bg-bg text-fg shadow-[0_0_0_1px_var(--border)]' : 'text-fg-2 hover:text-fg',
+            o.value === value
+              ? 'bg-bg text-fg shadow-[0_0_0_1px_var(--border)]'
+              : 'text-fg-2 hover:text-fg',
           )}
         >
           {o.label}

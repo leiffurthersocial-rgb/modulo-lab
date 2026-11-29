@@ -15,7 +15,8 @@ function embeddedFontCss(): Promise<string> {
       .then((buf) => {
         let bin = '';
         const bytes = new Uint8Array(buf);
-        for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        for (let i = 0; i < bytes.length; i += 0x8000)
+          bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
         return `@font-face{font-family:"Inter Variable";font-style:normal;font-weight:100 900;src:url(data:font/woff2;base64,${btoa(bin)}) format("woff2");}`;
       })
       .catch(() => '');
@@ -23,7 +24,11 @@ function embeddedFontCss(): Promise<string> {
   return fontCss;
 }
 
-export async function chartSvgString(study: Study, spec: ChartSpec, background: ExportBackground): Promise<{ svg: string; width: number; height: number }> {
+export async function chartSvgString(
+  study: Study,
+  spec: ChartSpec,
+  background: ExportBackground,
+): Promise<{ svg: string; width: number; height: number }> {
   const appDark = document.documentElement.classList.contains('dark');
   const { svg, width, height } = renderChart(study, spec, { background, appDark });
   const css = await embeddedFontCss();
@@ -35,11 +40,17 @@ export async function chartSvgString(study: Study, spec: ChartSpec, background: 
     svg.insertBefore(defs, svg.firstChild);
   }
   svg.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
-  const text = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(svg);
+  const text =
+    '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(svg);
   return { svg: text, width, height };
 }
 
-export async function chartPngBlob(study: Study, spec: ChartSpec, scale: number, background: ExportBackground): Promise<Blob> {
+export async function chartPngBlob(
+  study: Study,
+  spec: ChartSpec,
+  scale: number,
+  background: ExportBackground,
+): Promise<Blob> {
   const { svg, width, height } = await chartSvgString(study, spec, background);
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
   try {
@@ -57,7 +68,10 @@ export async function chartPngBlob(study: Study, spec: ChartSpec, scale: number,
     ctx.scale(scale, scale);
     ctx.drawImage(img, 0, 0, width, height);
     return await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG encoding failed'))), 'image/png'),
+      canvas.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error('PNG encoding failed'))),
+        'image/png',
+      ),
     );
   } finally {
     URL.revokeObjectURL(url);

@@ -18,7 +18,12 @@ export const MenuRadioGroup = DM.RadioGroup;
 export function MenuContent({ className, ...p }: ComponentPropsWithoutRef<typeof DM.Content>) {
   return (
     <DM.Portal>
-      <DM.Content sideOffset={4} collisionPadding={8} className={clsx(floating, 'min-w-[180px] p-1', className)} {...p} />
+      <DM.Content
+        sideOffset={4}
+        collisionPadding={8}
+        className={clsx(floating, 'min-w-[180px] p-1', className)}
+        {...p}
+      />
     </DM.Portal>
   );
 }
@@ -33,7 +38,11 @@ export function MenuItem({
   danger,
   children,
   ...p
-}: ComponentPropsWithoutRef<typeof DM.Item> & { icon?: ReactNode; shortcut?: string; danger?: boolean }) {
+}: ComponentPropsWithoutRef<typeof DM.Item> & {
+  icon?: ReactNode;
+  shortcut?: string;
+  danger?: boolean;
+}) {
   return (
     <DM.Item className={clsx(itemCls, danger && 'text-danger', className)} {...p}>
       {icon && <span className="flex w-4 justify-center text-fg-2">{icon}</span>}
@@ -54,7 +63,10 @@ export function MenuRadioItem({ children, ...p }: ComponentPropsWithoutRef<typeo
   );
 }
 
-export function MenuCheckboxItem({ children, ...p }: ComponentPropsWithoutRef<typeof DM.CheckboxItem>) {
+export function MenuCheckboxItem({
+  children,
+  ...p
+}: ComponentPropsWithoutRef<typeof DM.CheckboxItem>) {
   return (
     <DM.CheckboxItem className={clsx(itemCls, 'pl-7')} {...p}>
       <DM.ItemIndicator className="absolute left-2 flex w-4 justify-center text-accent">
@@ -85,7 +97,9 @@ export function MenuSubContent(p: ComponentPropsWithoutRef<typeof DM.SubContent>
 
 export const MenuSeparator = () => <DM.Separator className="-mx-1 my-1 h-px bg-line" />;
 export const MenuLabel = ({ children }: { children: ReactNode }) => (
-  <DM.Label className="px-2 pb-1 pt-1.5 text-2xs font-medium uppercase tracking-wide text-fg-3">{children}</DM.Label>
+  <DM.Label className="px-2 pb-1 pt-1.5 text-2xs font-medium uppercase tracking-wide text-fg-3">
+    {children}
+  </DM.Label>
 );
 
 // ---------- Popover ----------
@@ -97,7 +111,12 @@ export const PopoverClose = Pop.Close;
 export function PopoverContent({ className, ...p }: ComponentPropsWithoutRef<typeof Pop.Content>) {
   return (
     <Pop.Portal>
-      <Pop.Content sideOffset={6} collisionPadding={8} className={clsx(floating, 'p-3', className)} {...p} />
+      <Pop.Content
+        sideOffset={6}
+        collisionPadding={8}
+        className={clsx(floating, 'p-3', className)}
+        {...p}
+      />
     </Pop.Portal>
   );
 }
@@ -109,7 +128,15 @@ export const TooltipProvider = ({ children }: { children: ReactNode }) => (
   </Tip.Provider>
 );
 
-export function Tooltip({ content, children, side = 'bottom' }: { content: ReactNode; children: ReactNode; side?: 'top' | 'bottom' | 'left' | 'right' }) {
+export function Tooltip({
+  content,
+  children,
+  side = 'bottom',
+}: {
+  content: ReactNode;
+  children: ReactNode;
+  side?: 'top' | 'bottom' | 'left' | 'right';
+}) {
   if (!content) return <>{children}</>;
   return (
     <Tip.Root>
@@ -151,23 +178,33 @@ export function Modal({
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/20 animate-fade-in dark:bg-black/50" />
         <Dialog.Content
           style={{ width: `min(${width}px, calc(100vw - 32px))` }}
-          className={clsx(floating, 'fixed left-1/2 top-[10vh] flex max-h-[80vh] -translate-x-1/2 flex-col')}
+          className={clsx(
+            floating,
+            'fixed left-1/2 top-[10vh] flex max-h-[80vh] -translate-x-1/2 flex-col',
+          )}
         >
           <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
             <div>
               <Dialog.Title className="text-md font-semibold">{title}</Dialog.Title>
               {description ? (
-                <Dialog.Description className="mt-0.5 text-sm text-fg-2">{description}</Dialog.Description>
+                <Dialog.Description className="mt-0.5 text-sm text-fg-2">
+                  {description}
+                </Dialog.Description>
               ) : (
                 <Dialog.Description className="sr-only">{title}</Dialog.Description>
               )}
             </div>
-            <Dialog.Close className="-mr-1 rounded p-1 text-fg-3 hover:bg-muted hover:text-fg" aria-label="Close">
+            <Dialog.Close
+              className="-mr-1 rounded p-1 text-fg-3 hover:bg-muted hover:text-fg"
+              aria-label="Close"
+            >
               <X size={16} />
             </Dialog.Close>
           </div>
           <div className="min-h-0 flex-1 overflow-auto px-5 py-4 scrollbar-thin">{children}</div>
-          {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
+          {footer && (
+            <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

@@ -37,12 +37,21 @@ const SECTIONS: { value: Section; label: string }[] = [
   { value: 'normality', label: 'Normality' },
 ];
 
-const col = (study: Study, id: string | null) => study.subjects.map((s) => (id ? numeric(s.values[id]) : null));
-const cats = (study: Study, id: string | null) => study.subjects.map((s) => (id ? categoryKey(s.values[id]) : null));
+const col = (study: Study, id: string | null) =>
+  study.subjects.map((s) => (id ? numeric(s.values[id]) : null));
+const cats = (study: Study, id: string | null) =>
+  study.subjects.map((s) => (id ? categoryKey(s.values[id]) : null));
 const levelsOf = (vals: (string | null)[]) =>
-  [...new Set(vals.filter((v): v is string => v !== null))].sort(new Intl.Collator(undefined, { numeric: true }).compare);
+  [...new Set(vals.filter((v): v is string => v !== null))].sort(
+    new Intl.Collator(undefined, { numeric: true }).compare,
+  );
 
-const plotStyle = { fontFamily: 'inherit', fontSize: '11px', color: 'var(--text-2)', background: 'transparent' };
+const plotStyle = {
+  fontFamily: 'inherit',
+  fontSize: '11px',
+  color: 'var(--text-2)',
+  background: 'transparent',
+};
 
 export default function StatsView() {
   const study = useApp((s) => s.study)!;
@@ -62,10 +71,20 @@ export default function StatsView() {
     <div className="min-h-0 flex-1 overflow-auto scrollbar-thin">
       <div className="mx-auto max-w-[1080px] px-6 pb-16 pt-5">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <Segmented<Section> ariaLabel="Analysis" size="md" value={section} onChange={setSection} options={SECTIONS} />
-          <span className="text-xs text-fg-3">Missing values are excluded pairwise; n is shown for every result.</span>
+          <Segmented<Section>
+            ariaLabel="Analysis"
+            size="md"
+            value={section}
+            onChange={setSection}
+            options={SECTIONS}
+          />
+          <span className="text-xs text-fg-3">
+            Missing values are excluded pairwise; n is shown for every result.
+          </span>
         </div>
-        {section === 'descriptives' && <DescriptivesSection study={study} nums={nums} cats={catsVars} />}
+        {section === 'descriptives' && (
+          <DescriptivesSection study={study} nums={nums} cats={catsVars} />
+        )}
         {section === 'correlation' && <CorrelationSection study={study} nums={nums} />}
         {section === 'regression' && <RegressionSection study={study} nums={nums} />}
         {section === 'groups' && <GroupsSection study={study} nums={nums} cats={catsVars} />}
@@ -94,7 +113,15 @@ const DESC_COLS: { key: keyof Descriptives; label: string; title?: string }[] = 
   { key: 'kurtosis', label: 'Kurt', title: 'Excess kurtosis G2 (normal = 0)' },
 ];
 
-function DescriptivesSection({ study, nums, cats: catVars }: { study: Study; nums: Variable[]; cats: Variable[] }) {
+function DescriptivesSection({
+  study,
+  nums,
+  cats: catVars,
+}: {
+  study: Study;
+  nums: Variable[];
+  cats: Variable[];
+}) {
   const [by, setBy] = useState<string | null>(null);
   const showToast = useApp((s) => s.showToast);
   const rows = useMemo(() => {
@@ -114,10 +141,14 @@ function DescriptivesSection({ study, nums, cats: catVars }: { study: Study; num
 
   const copy = () => {
     const header = ['Variable', ...(by ? ['Group'] : []), ...DESC_COLS.map((c) => c.label)];
-    const lines = rows.map((r) => [r.label, ...(by ? [r.sub ?? ''] : []), ...DESC_COLS.map((c) => {
-      const v = r.d[c.key];
-      return v === null ? '' : String(v);
-    })]);
+    const lines = rows.map((r) => [
+      r.label,
+      ...(by ? [r.sub ?? ''] : []),
+      ...DESC_COLS.map((c) => {
+        const v = r.d[c.key];
+        return v === null ? '' : String(v);
+      }),
+    ]);
     void navigator.clipboard.writeText([header, ...lines].map((l) => l.join('\t')).join('\n'));
     showToast({ message: 'Table copied, paste into Excel or Sheets' });
   };
@@ -125,7 +156,14 @@ function DescriptivesSection({ study, nums, cats: catVars }: { study: Study; num
   return (
     <Card title="Descriptive statistics" test="SD/variance use n − 1">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <Select id="desc-by" label="Split by" value={by} onChange={setBy} options={catVars} allowNone="None" />
+        <Select
+          id="desc-by"
+          label="Split by"
+          value={by}
+          onChange={setBy}
+          options={catVars}
+          allowNone="None"
+        />
         <Button size="sm" variant="ghost" icon={<Copy size={13} />} onClick={copy}>
           Copy table
         </Button>
@@ -176,19 +214,46 @@ function cellColor(r: number): string {
 function CorrelationSection({ study, nums }: { study: Study; nums: Variable[] }) {
   const [method, setMethod] = useState<'pearson' | 'spearman'>('pearson');
   const [sel, setSel] = useState<[number, number] | null>(null);
-  const m = useMemo(() => correlationMatrix(nums.map((v) => col(study, v.id)), method), [study, nums, method]);
+  const m = useMemo(
+    () =>
+      correlationMatrix(
+        nums.map((v) => col(study, v.id)),
+        method,
+      ),
+    [study, nums, method],
+  );
   const openScatter = (i: number, j: number) => {
-    const existing = study.charts.find((c) => c.type === 'scatter' && c.x === nums[i].id && c.y === nums[j].id);
+    const existing = study.charts.find(
+      (c) => c.type === 'scatter' && c.x === nums[i].id && c.y === nums[j].id,
+    );
     if (existing) {
       useApp.getState().setActiveChart(existing.id);
       useApp.getState().setTab('charts');
-    } else createChart({ name: `${nums[j].name} vs ${nums[i].name}`, type: 'scatter', x: nums[i].id, y: nums[j].id });
+    } else
+      createChart({
+        name: `${nums[j].name} vs ${nums[i].name}`,
+        type: 'scatter',
+        x: nums[i].id,
+        y: nums[j].id,
+      });
   };
   const selected: CorrelationResult | null = sel ? m[sel[0]][sel[1]] : null;
-  if (nums.length < 2) return <Card title="Correlation matrix"><Empty>Needs at least two numeric variables.</Empty></Card>;
+  if (nums.length < 2)
+    return (
+      <Card title="Correlation matrix">
+        <Empty>Needs at least two numeric variables.</Empty>
+      </Card>
+    );
   return (
     <div className="space-y-4">
-      <Card title="Correlation matrix" test={method === 'pearson' ? 'Pearson r, two-sided t-test' : 'Spearman ρ (average ranks), t approximation'}>
+      <Card
+        title="Correlation matrix"
+        test={
+          method === 'pearson'
+            ? 'Pearson r, two-sided t-test'
+            : 'Spearman ρ (average ranks), t approximation'
+        }
+      >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <Segmented<'pearson' | 'spearman'>
             ariaLabel="Correlation method"
@@ -199,18 +264,26 @@ function CorrelationSection({ study, nums }: { study: Study; nums: Variable[] })
               { value: 'spearman', label: 'Spearman' },
             ]}
           />
-          <span className="text-xs text-fg-3">Click a cell to open its scatter plot. Pairwise deletion.</span>
+          <span className="text-xs text-fg-3">
+            Click a cell to open its scatter plot. Pairwise deletion.
+          </span>
         </div>
         <div className="overflow-x-auto scrollbar-thin">
           <div
             role="grid"
             aria-label="Correlation matrix"
             className="inline-grid gap-px"
-            style={{ gridTemplateColumns: `minmax(120px, auto) repeat(${nums.length}, minmax(64px, 88px))` }}
+            style={{
+              gridTemplateColumns: `minmax(120px, auto) repeat(${nums.length}, minmax(64px, 88px))`,
+            }}
           >
             <div />
             {nums.map((v) => (
-              <div key={v.id} className="truncate px-1 pb-1 text-center text-xs text-fg-2" title={v.name}>
+              <div
+                key={v.id}
+                className="truncate px-1 pb-1 text-center text-xs text-fg-2"
+                title={v.name}
+              >
                 {v.name}
               </div>
             ))}
@@ -231,14 +304,31 @@ function CorrelationSection({ study, nums }: { study: Study; nums: Variable[] })
                       onMouseEnter={() => !diag && r && setSel([i, j])}
                       onFocus={() => !diag && r && setSel([i, j])}
                       onClick={() => openScatter(i, j)}
-                      aria-label={r ? `${row.name} and ${c.name}: r = ${fmt(r.r)}, ${formatP(r.p)}, n = ${r.n}` : `${row.name} and ${c.name}: not enough data`}
+                      aria-label={
+                        r
+                          ? `${row.name} and ${c.name}: r = ${fmt(r.r)}, ${formatP(r.p)}, n = ${r.n}`
+                          : `${row.name} and ${c.name}: not enough data`
+                      }
                       className="flex h-11 flex-col items-center justify-center rounded-[3px] text-xs tnum outline-offset-0 transition-[outline] enabled:hover:outline enabled:hover:outline-2 enabled:hover:outline-accent"
-                      style={{ background: diag ? 'var(--muted)' : r ? cellColor(r.r) : 'var(--surface)', color: r && Math.abs(r.r) > 0.6 && !diag ? 'white' : undefined }}
+                      style={{
+                        background: diag ? 'var(--muted)' : r ? cellColor(r.r) : 'var(--surface)',
+                        color: r && Math.abs(r.r) > 0.6 && !diag ? 'white' : undefined,
+                      }}
                     >
-                      {diag ? <span className="text-fg-3">—</span> : r ? (
+                      {diag ? (
+                        <span className="text-fg-3">—</span>
+                      ) : r ? (
                         <>
                           <span className="font-medium">{fmt(r.r)}</span>
-                          <span className="text-[10px] opacity-75">{r.p < 0.001 ? '***' : r.p < 0.01 ? '**' : r.p < 0.05 ? '*' : `n ${r.n}`}</span>
+                          <span className="text-[10px] opacity-75">
+                            {r.p < 0.001
+                              ? '***'
+                              : r.p < 0.01
+                                ? '**'
+                                : r.p < 0.05
+                                  ? '*'
+                                  : `n ${r.n}`}
+                          </span>
                         </>
                       ) : (
                         <span className="text-fg-3">n/a</span>
@@ -253,11 +343,16 @@ function CorrelationSection({ study, nums }: { study: Study; nums: Variable[] })
         <div className="mt-4 min-h-[44px]">
           {selected && sel ? (
             <Interpretation>
-              <span className="font-medium">{nums[sel[0]].name} × {nums[sel[1]].name}: </span>
+              <span className="font-medium">
+                {nums[sel[0]].name} × {nums[sel[1]].name}:{' '}
+              </span>
               {interpretCorrelation(selected.r, selected.p, selected.n, method)}
             </Interpretation>
           ) : (
-            <Assumption>* p &lt; 0.05 · ** p &lt; 0.01 · *** p &lt; 0.001 (unadjusted for multiple comparisons). Hover a cell for a plain-language summary.</Assumption>
+            <Assumption>
+              * p &lt; 0.05 · ** p &lt; 0.01 · *** p &lt; 0.001 (unadjusted for multiple
+              comparisons). Hover a cell for a plain-language summary.
+            </Assumption>
           )}
         </div>
       </Card>
@@ -272,7 +367,10 @@ function RegressionSection({ study, nums }: { study: Study; nums: Variable[] }) 
   const [y, setY] = useState<string | null>(nums[1]?.id ?? nums[0]?.id ?? null);
   const xv = nums.find((v) => v.id === x);
   const yv = nums.find((v) => v.id === y);
-  const res = useMemo(() => (x && y && x !== y ? linearRegression(col(study, x), col(study, y)) : null), [study, x, y]);
+  const res = useMemo(
+    () => (x && y && x !== y ? linearRegression(col(study, x), col(study, y)) : null),
+    [study, x, y],
+  );
   const resNorm = useMemo(() => (res ? shapiroWilk(res.residuals) : null), [res]);
   return (
     <div className="space-y-4">
@@ -281,15 +379,18 @@ function RegressionSection({ study, nums }: { study: Study; nums: Variable[] }) 
         <Select id="reg-y" label="Outcome Y" value={y} onChange={setY} options={nums} />
       </div>
       {!res || !xv || !yv ? (
-        <Card title="Linear regression"><Empty>Pick two different numeric variables with at least 3 complete pairs.</Empty></Card>
+        <Card title="Linear regression">
+          <Empty>Pick two different numeric variables with at least 3 complete pairs.</Empty>
+        </Card>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           <Card title="Linear regression" test={`OLS · n = ${res.n} complete pairs`}>
             <div className="space-y-4">
               <Interpretation>
-                Each +1 {xv.unit ?? 'unit'} of {xv.name} is associated with {res.slope >= 0 ? '+' : ''}
-                {fmt(res.slope)} {yv.unit ?? ''} {yv.name} (95% CI {fmt(res.ciSlope[0])} to {fmt(res.ciSlope[1])}), R² = {fmt(res.r2)},{' '}
-                {formatP(res.pSlope)}, n = {res.n}.
+                Each +1 {xv.unit ?? 'unit'} of {xv.name} is associated with{' '}
+                {res.slope >= 0 ? '+' : ''}
+                {fmt(res.slope)} {yv.unit ?? ''} {yv.name} (95% CI {fmt(res.ciSlope[0])} to{' '}
+                {fmt(res.ciSlope[1])}), R² = {fmt(res.r2)}, {formatP(res.pSlope)}, n = {res.n}.
               </Interpretation>
               <table className="w-full text-sm tnum">
                 <thead>
@@ -304,16 +405,34 @@ function RegressionSection({ study, nums }: { study: Study; nums: Variable[] }) 
                 </thead>
                 <tbody>
                   {[
-                    ['Intercept', res.intercept, res.seIntercept, res.ciIntercept, res.tIntercept, res.pIntercept] as const,
-                    [`Slope (${xv.name})`, res.slope, res.seSlope, res.ciSlope, res.tSlope, res.pSlope] as const,
+                    [
+                      'Intercept',
+                      res.intercept,
+                      res.seIntercept,
+                      res.ciIntercept,
+                      res.tIntercept,
+                      res.pIntercept,
+                    ] as const,
+                    [
+                      `Slope (${xv.name})`,
+                      res.slope,
+                      res.seSlope,
+                      res.ciSlope,
+                      res.tSlope,
+                      res.pSlope,
+                    ] as const,
                   ].map(([k, est, se, ci, t, p]) => (
                     <tr key={k} className="border-b border-line last:border-0">
                       <td className="py-1.5 text-fg-2">{k}</td>
                       <td className="py-1.5 text-right">{fmt(est, 3)}</td>
                       <td className="py-1.5 text-right">{fmt(se, 3)}</td>
-                      <td className="py-1.5 text-right">{fmt(ci[0])} – {fmt(ci[1])}</td>
+                      <td className="py-1.5 text-right">
+                        {fmt(ci[0])} – {fmt(ci[1])}
+                      </td>
                       <td className="py-1.5 text-right">{fmt(t)}</td>
-                      <td className="py-1.5 text-right">{formatP(p).replace('p ', '').replace('= ', '')}</td>
+                      <td className="py-1.5 text-right">
+                        {formatP(p).replace('p ', '').replace('= ', '')}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -323,12 +442,16 @@ function RegressionSection({ study, nums }: { study: Study; nums: Variable[] }) 
                   ['R² / adjusted R²', `${fmt(res.r2, 3)} / ${fmt(res.adjR2, 3)}`],
                   ['Residual SE', `${fmt(res.s, 3)} on ${res.df} df`],
                   ['F statistic', `${fmt(res.f)} on 1 and ${res.df} df, ${formatP(res.pF)}`],
-                  ['Residual normality', resNorm ? `Shapiro–Wilk W = ${fmt(resNorm.w, 3)}, ${formatP(resNorm.p)}` : '—'],
+                  [
+                    'Residual normality',
+                    resNorm ? `Shapiro–Wilk W = ${fmt(resNorm.w, 3)}, ${formatP(resNorm.p)}` : '—',
+                  ],
                 ]}
               />
               <Assumption>
-                Assumes a linear relationship, independent observations, constant residual variance and roughly normal
-                residuals. Check the residual plot for curvature or funnel shapes.
+                Assumes a linear relationship, independent observations, constant residual variance
+                and roughly normal residuals. Check the residual plot for curvature or funnel
+                shapes.
               </Assumption>
             </div>
           </Card>
@@ -346,7 +469,10 @@ function RegressionSection({ study, nums }: { study: Study; nums: Variable[] }) 
                   y: { label: 'Residual', labelArrow: 'none', labelAnchor: 'center' },
                   marks: [
                     Plot.ruleY([0], { stroke: 'var(--border-strong)' }),
-                    Plot.dot(res.fitted.map((f, i) => ({ f, r: res.residuals[i] })), { x: 'f', y: 'r', fill: 'var(--accent)', r: 3.5 }),
+                    Plot.dot(
+                      res.fitted.map((f, i) => ({ f, r: res.residuals[i] })),
+                      { x: 'f', y: 'r', fill: 'var(--accent)', r: 3.5 },
+                    ),
                   ],
                 })
               }
@@ -361,9 +487,19 @@ function RegressionSection({ study, nums }: { study: Study; nums: Variable[] }) 
 
 // ---------- Group comparison ----------
 
-function GroupsSection({ study, nums, cats: catVars }: { study: Study; nums: Variable[]; cats: Variable[] }) {
+function GroupsSection({
+  study,
+  nums,
+  cats: catVars,
+}: {
+  study: Study;
+  nums: Variable[];
+  cats: Variable[];
+}) {
   const [mode, setMode] = useState<'between' | 'paired'>(catVars.length ? 'between' : 'paired');
-  const [outcome, setOutcome] = useState<string | null>(nums[nums.length > 1 ? nums.length - 1 : 0]?.id ?? null);
+  const [outcome, setOutcome] = useState<string | null>(
+    nums[nums.length > 1 ? nums.length - 1 : 0]?.id ?? null,
+  );
   const [group, setGroup] = useState<string | null>(catVars[0]?.id ?? null);
   const [a, setA] = useState<string | null>(nums[nums.length - 2]?.id ?? nums[0]?.id ?? null);
   const [b, setB] = useState<string | null>(nums[nums.length - 1]?.id ?? null);
@@ -376,14 +512,31 @@ function GroupsSection({ study, nums, cats: catVars }: { study: Study; nums: Var
           value={mode}
           onChange={setMode}
           options={[
-            { value: 'between', label: 'Independent groups', disabled: !catVars.length, title: catVars.length ? undefined : 'Needs a category variable' },
+            {
+              value: 'between',
+              label: 'Independent groups',
+              disabled: !catVars.length,
+              title: catVars.length ? undefined : 'Needs a category variable',
+            },
             { value: 'paired', label: 'Paired (same subjects)', disabled: nums.length < 2 },
           ]}
         />
         {mode === 'between' ? (
           <>
-            <Select id="g-out" label="Outcome" value={outcome} onChange={setOutcome} options={nums} />
-            <Select id="g-grp" label="Grouped by" value={group} onChange={setGroup} options={catVars} />
+            <Select
+              id="g-out"
+              label="Outcome"
+              value={outcome}
+              onChange={setOutcome}
+              options={nums}
+            />
+            <Select
+              id="g-grp"
+              label="Grouped by"
+              value={group}
+              onChange={setGroup}
+              options={catVars}
+            />
           </>
         ) : (
           <>
@@ -392,12 +545,24 @@ function GroupsSection({ study, nums, cats: catVars }: { study: Study; nums: Var
           </>
         )}
       </div>
-      {mode === 'between' ? <Between study={study} outcome={outcome} group={group} /> : <Paired study={study} a={a} b={b} />}
+      {mode === 'between' ? (
+        <Between study={study} outcome={outcome} group={group} />
+      ) : (
+        <Paired study={study} a={a} b={b} />
+      )}
     </div>
   );
 }
 
-function Between({ study, outcome, group }: { study: Study; outcome: string | null; group: string | null }) {
+function Between({
+  study,
+  outcome,
+  group,
+}: {
+  study: Study;
+  outcome: string | null;
+  group: string | null;
+}) {
   const ov = study.variables.find((v) => v.id === outcome);
   const gv = study.variables.find((v) => v.id === group);
   const data = useMemo(() => {
@@ -405,9 +570,17 @@ function Between({ study, outcome, group }: { study: Study; outcome: string | nu
     const y = col(study, outcome);
     const g = cats(study, group);
     const lv = levelsOf(g);
-    return lv.map((l) => ({ level: l, vals: y.filter((_, i) => g[i] === l).filter((v): v is number => v !== null) }));
+    return lv.map((l) => ({
+      level: l,
+      vals: y.filter((_, i) => g[i] === l).filter((v): v is number => v !== null),
+    }));
   }, [study, outcome, group]);
-  if (!ov || !gv || !data) return <Card title="Compare groups"><Empty>Pick an outcome and a grouping variable.</Empty></Card>;
+  if (!ov || !gv || !data)
+    return (
+      <Card title="Compare groups">
+        <Empty>Pick an outcome and a grouping variable.</Empty>
+      </Card>
+    );
   const groups = data.filter((d) => d.vals.length > 0);
   const normal = groups.map((g) => ({ level: g.level, sw: shapiroWilk(g.vals) }));
   const nonNormal = normal.some((n) => n.sw && n.sw.p < 0.05);
@@ -435,14 +608,26 @@ function Between({ study, outcome, group }: { study: Study; outcome: string | nu
             />
           </div>
         </Card>
-        <Card title="Mann–Whitney U" test={mw?.exact ? 'exact p' : 'normal approx., tie & continuity corrected'}>
+        <Card
+          title="Mann–Whitney U"
+          test={mw?.exact ? 'exact p' : 'normal approx., tie & continuity corrected'}
+        >
           {mw ? (
             <div className="space-y-3">
               <Interpretation>
-                {mw.p < 0.05 ? 'Distributions differ' : 'No statistically significant difference'} ({formatP(mw.p)}), rank-biserial r = {fmt(mw.rankBiserial)}. Mann–Whitney U, {nText}.
+                {mw.p < 0.05 ? 'Distributions differ' : 'No statistically significant difference'} (
+                {formatP(mw.p)}), rank-biserial r = {fmt(mw.rankBiserial)}. Mann–Whitney U, {nText}.
               </Interpretation>
-              <KV rows={[[`U (${groups[0].level})`, fmt(mw.u, 1)], ['p', formatP(mw.p)], ...(mw.z !== null ? [['z', fmt(mw.z)] as [string, string]] : [])]} />
-              <Assumption>Non-parametric alternative: no normality assumption; compares rank distributions.</Assumption>
+              <KV
+                rows={[
+                  [`U (${groups[0].level})`, fmt(mw.u, 1)],
+                  ['p', formatP(mw.p)],
+                  ...(mw.z !== null ? [['z', fmt(mw.z)] as [string, string]] : []),
+                ]}
+              />
+              <Assumption>
+                Non-parametric alternative: no normality assumption; compares rank distributions.
+              </Assumption>
             </div>
           ) : (
             <Empty>Not enough data.</Empty>
@@ -461,10 +646,24 @@ function Between({ study, outcome, group }: { study: Study; outcome: string | nu
           {an ? (
             <div className="space-y-3">
               <Interpretation tone={nonNormal ? 'warn' : 'default'}>
-                {an.p < 0.05 ? 'At least one group mean differs' : 'No statistically significant difference between group means'}, F({an.dfBetween}, {an.dfWithin}) = {fmt(an.f)}, {formatP(an.p)}, η² = {fmt(an.etaSq)}. One-way ANOVA, N = {an.N}.
+                {an.p < 0.05
+                  ? 'At least one group mean differs'
+                  : 'No statistically significant difference between group means'}
+                , F({an.dfBetween}, {an.dfWithin}) = {fmt(an.f)}, {formatP(an.p)}, η² ={' '}
+                {fmt(an.etaSq)}. One-way ANOVA, N = {an.N}.
               </Interpretation>
-              <KV rows={[['F', fmt(an.f)], ['df', `${an.dfBetween}, ${an.dfWithin}`], ['p', formatP(an.p)], ['η²', fmt(an.etaSq, 3)]]} />
-              <Assumption>Does not say which groups differ; follow up with pairwise comparisons (adjust for multiplicity).</Assumption>
+              <KV
+                rows={[
+                  ['F', fmt(an.f)],
+                  ['df', `${an.dfBetween}, ${an.dfWithin}`],
+                  ['p', formatP(an.p)],
+                  ['η²', fmt(an.etaSq, 3)],
+                ]}
+              />
+              <Assumption>
+                Does not say which groups differ; follow up with pairwise comparisons (adjust for
+                multiplicity).
+              </Assumption>
             </div>
           ) : (
             <Empty>Not enough data.</Empty>
@@ -474,7 +673,10 @@ function Between({ study, outcome, group }: { study: Study; outcome: string | nu
           {kw ? (
             <div className="space-y-3">
               <Interpretation>
-                {kw.p < 0.05 ? 'At least one distribution differs' : 'No statistically significant difference'} (H = {fmt(kw.h)}, df = {kw.df}, {formatP(kw.p)}, N = {kw.N}).
+                {kw.p < 0.05
+                  ? 'At least one distribution differs'
+                  : 'No statistically significant difference'}{' '}
+                (H = {fmt(kw.h)}, df = {kw.df}, {formatP(kw.p)}, N = {kw.N}).
               </Interpretation>
               <Assumption>Non-parametric alternative to one-way ANOVA.</Assumption>
             </div>
@@ -493,7 +695,9 @@ function Between({ study, outcome, group }: { study: Study; outcome: string | nu
           <thead>
             <tr className="border-b border-line text-xs text-fg-2">
               {['Group', 'n', 'Mean', 'SD', 'Median', 'Shapiro–Wilk p'].map((h, i) => (
-                <th key={h} className={`py-1.5 font-medium ${i ? 'text-right' : 'text-left'}`}>{h}</th>
+                <th key={h} className={`py-1.5 font-medium ${i ? 'text-right' : 'text-left'}`}>
+                  {h}
+                </th>
               ))}
             </tr>
           </thead>
@@ -508,7 +712,9 @@ function Between({ study, outcome, group }: { study: Study; outcome: string | nu
                   <td className="py-1.5 text-right">{fmt(d.mean)}</td>
                   <td className="py-1.5 text-right">{fmt(d.sd)}</td>
                   <td className="py-1.5 text-right">{fmt(d.median)}</td>
-                  <td className={`py-1.5 text-right ${sw && sw.p < 0.05 ? 'text-warn' : ''}`}>{sw ? formatP(sw.p).replace('p ', '').replace('= ', '') : 'n < 3'}</td>
+                  <td className={`py-1.5 text-right ${sw && sw.p < 0.05 ? 'text-warn' : ''}`}>
+                    {sw ? formatP(sw.p).replace('p ', '').replace('= ', '') : 'n < 3'}
+                  </td>
                 </tr>
               );
             })}
@@ -516,7 +722,8 @@ function Between({ study, outcome, group }: { study: Study; outcome: string | nu
         </table>
         {nonNormal && (
           <p className="mt-3 text-xs text-fg-2">
-            At least one group deviates from normality (Shapiro–Wilk p &lt; 0.05). Prefer the non-parametric result.
+            At least one group deviates from normality (Shapiro–Wilk p &lt; 0.05). Prefer the
+            non-parametric result.
           </p>
         )}
       </Card>
@@ -528,21 +735,37 @@ function Between({ study, outcome, group }: { study: Study; outcome: string | nu
 function Paired({ study, a, b }: { study: Study; a: string | null; b: string | null }) {
   const av = study.variables.find((v) => v.id === a);
   const bv = study.variables.find((v) => v.id === b);
-  const res = useMemo(() => (a && b && a !== b ? pairedTTest(col(study, a), col(study, b)) : null), [study, a, b]);
+  const res = useMemo(
+    () => (a && b && a !== b ? pairedTTest(col(study, a), col(study, b)) : null),
+    [study, a, b],
+  );
   const diffs = useMemo(() => {
     if (!a || !b) return [];
     const x = col(study, a);
     const y = col(study, b);
-    return x.map((v, i) => (v !== null && y[i] !== null ? y[i]! - v : null)).filter((v): v is number => v !== null);
+    return x
+      .map((v, i) => (v !== null && y[i] !== null ? y[i]! - v : null))
+      .filter((v): v is number => v !== null);
   }, [study, a, b]);
   const sw = shapiroWilk(diffs);
-  if (!av || !bv || !res) return <Card title="Paired t-test"><Empty>Pick two different numeric variables measured on the same subjects (≥ 2 complete pairs).</Empty></Card>;
+  if (!av || !bv || !res)
+    return (
+      <Card title="Paired t-test">
+        <Empty>
+          Pick two different numeric variables measured on the same subjects (≥ 2 complete pairs).
+        </Empty>
+      </Card>
+    );
   const missing = study.subjects.length - res.n1;
   return (
-    <Card title="Paired t-test" test={`two-sided · ${res.n1} complete pairs${missing ? ` (${missing} excluded)` : ''}`}>
+    <Card
+      title="Paired t-test"
+      test={`two-sided · ${res.n1} complete pairs${missing ? ` (${missing} excluded)` : ''}`}
+    >
       <div className="space-y-3">
         <Interpretation tone={sw && sw.p < 0.05 ? 'warn' : 'default'}>
-          {interpretDifference(res.p, res.d, 'Paired t-test', `n = ${res.n1} pairs`)} Mean change {bv.name} − {av.name} = {fmt(-res.meanDiff)}.
+          {interpretDifference(res.p, res.d, 'Paired t-test', `n = ${res.n1} pairs`)} Mean change{' '}
+          {bv.name} − {av.name} = {fmt(-res.meanDiff)}.
         </Interpretation>
         <KV
           rows={[
@@ -554,7 +777,10 @@ function Paired({ study, a, b }: { study: Study; a: string | null; b: string | n
             ['Normality of differences', sw ? `W = ${fmt(sw.w, 3)}, ${formatP(sw.p)}` : 'n < 3'],
           ]}
         />
-        <Assumption>Assumes the paired differences are roughly normal. Subjects missing either value are excluded.</Assumption>
+        <Assumption>
+          Assumes the paired differences are roughly normal. Subjects missing either value are
+          excluded.
+        </Assumption>
       </div>
     </Card>
   );
@@ -564,9 +790,14 @@ function Paired({ study, a, b }: { study: Study; a: string | null; b: string | n
 
 function NormalitySection({ study, nums }: { study: Study; nums: Variable[] }) {
   const [sel, setSel] = useState<string>(nums[0].id);
-  const results = useMemo(() => nums.map((v) => ({ v, sw: shapiroWilk(col(study, v.id)) })), [study, nums]);
+  const results = useMemo(
+    () => nums.map((v) => ({ v, sw: shapiroWilk(col(study, v.id)) })),
+    [study, nums],
+  );
   const cur = results.find((r) => r.v.id === sel) ?? results[0];
-  const vals = col(study, cur.v.id).filter((x): x is number => x !== null).sort((p, q) => p - q);
+  const vals = col(study, cur.v.id)
+    .filter((x): x is number => x !== null)
+    .sort((p, q) => p - q);
   const n = vals.length;
   const qq = vals.map((y, i) => ({ t: normalQuantile((i + 1 - 0.375) / (n + 0.25)), y }));
   const d = describe(vals);
@@ -590,22 +821,33 @@ function NormalitySection({ study, nums }: { study: Study; nums: Variable[] }) {
                 className={`cursor-pointer border-b border-line last:border-0 ${v.id === cur.v.id ? 'bg-accent-soft/50' : 'hover:bg-surface'}`}
               >
                 <td className="py-1.5">
-                  <button type="button" className="text-left outline-none focus-visible:underline" onClick={() => setSel(v.id)}>
+                  <button
+                    type="button"
+                    className="text-left outline-none focus-visible:underline"
+                    onClick={() => setSel(v.id)}
+                  >
                     {v.name}
                   </button>
                 </td>
                 <td className="py-1.5 text-right">{sw?.n ?? describe(col(study, v.id)).n}</td>
                 <td className="py-1.5 text-right">{sw ? fmt(sw.w, 3) : '—'}</td>
-                <td className={`py-1.5 text-right ${sw && sw.p < 0.05 ? 'text-warn' : ''}`}>{sw ? formatP(sw.p).replace('p ', '').replace('= ', '') : 'n < 3'}</td>
+                <td className={`py-1.5 text-right ${sw && sw.p < 0.05 ? 'text-warn' : ''}`}>
+                  {sw ? formatP(sw.p).replace('p ', '').replace('= ', '') : 'n < 3'}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
         <div className="mt-4 space-y-2">
-          {cur.sw && <Interpretation tone={cur.sw.p < 0.05 ? 'warn' : 'default'}>{interpretNormality(cur.sw.p, cur.sw.n)}</Interpretation>}
+          {cur.sw && (
+            <Interpretation tone={cur.sw.p < 0.05 ? 'warn' : 'default'}>
+              {interpretNormality(cur.sw.p, cur.sw.n)}
+            </Interpretation>
+          )}
           <Assumption>
-            With large n, tiny harmless deviations become “significant”; with small n, real ones are missed. Read the
-            Q–Q plot alongside the p-value. Skew {fmt(d.skewness)}, excess kurtosis {fmt(d.kurtosis)}.
+            With large n, tiny harmless deviations become “significant”; with small n, real ones are
+            missed. Read the Q–Q plot alongside the p-value. Skew {fmt(d.skewness)}, excess kurtosis{' '}
+            {fmt(d.kurtosis)}.
           </Assumption>
         </div>
       </Card>
@@ -623,7 +865,13 @@ function NormalitySection({ study, nums }: { study: Study; nums: Variable[] }) {
                 x: { label: 'Theoretical quantile (z)', labelArrow: 'none', labelAnchor: 'center' },
                 y: { label: variableLabel(cur.v), labelArrow: 'none', labelAnchor: 'center' },
                 marks: [
-                  Plot.line([{ t: -2.6, y: d.mean! - 2.6 * d.sd! }, { t: 2.6, y: d.mean! + 2.6 * d.sd! }], { x: 't', y: 'y', stroke: 'var(--border-strong)', strokeDasharray: '4 3' }),
+                  Plot.line(
+                    [
+                      { t: -2.6, y: d.mean! - 2.6 * d.sd! },
+                      { t: 2.6, y: d.mean! + 2.6 * d.sd! },
+                    ],
+                    { x: 't', y: 'y', stroke: 'var(--border-strong)', strokeDasharray: '4 3' },
+                  ),
                   Plot.dot(qq, { x: 't', y: 'y', fill: 'var(--accent)', r: 3.5 }),
                 ],
               })

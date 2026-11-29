@@ -3,10 +3,13 @@ import { readFileSync } from 'node:fs';
 
 async function fresh(page: Page) {
   await page.goto('/');
-  await page.evaluate(() => new Promise((r) => {
-    const req = indexedDB.deleteDatabase('modulo-lab');
-    req.onsuccess = req.onerror = req.onblocked = () => r(null);
-  }));
+  await page.evaluate(
+    () =>
+      new Promise((r) => {
+        const req = indexedDB.deleteDatabase('modulo-lab');
+        req.onsuccess = req.onerror = req.onblocked = () => r(null);
+      }),
+  );
   await page.reload();
 }
 
@@ -68,7 +71,10 @@ test('build a scatter chart with stats and export a 2x PNG', async ({ page }) =>
   await expect(canvas).toContainText('n = 14');
 
   await page.getByRole('button', { name: 'Export chart' }).click();
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-png-2x').click()]);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByTestId('export-png-2x').click(),
+  ]);
   expect(download.suggestedFilename()).toMatch(/@2x\.png$/);
   const buf = readFileSync(await download.path());
   expect(buf.subarray(1, 4).toString()).toBe('PNG');
@@ -79,10 +85,15 @@ test('export CSV', async ({ page }) => {
   await fresh(page);
   await page.getByTestId('start-example').click();
   await page.getByRole('button', { name: 'Export', exact: true }).click();
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'Data as CSV' }).click()]);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('menuitem', { name: 'Data as CSV' }).click(),
+  ]);
   const csv = readFileSync(await download.path(), 'utf8');
   const lines = csv.trim().split(/\r?\n/);
-  expect(lines[0]).toBe('Subject,Sex,Program,Age [y],Bodyweight [kg],Squat 1RM pre [kg],Squat 1RM post [kg],Test date');
+  expect(lines[0]).toBe(
+    'Subject,Sex,Program,Age [y],Bodyweight [kg],Squat 1RM pre [kg],Squat 1RM post [kg],Test date',
+  );
   expect(lines).toHaveLength(15);
   expect(lines[12]).toBe('S12,F,B,25,55.4,,70,2026-03-11'); // missing stays empty
 });
@@ -90,8 +101,11 @@ test('export CSV', async ({ page }) => {
 test('import CSV with column mapping', async ({ page }) => {
   await fresh(page);
   await page.getByRole('button', { name: /Import a CSV/ }).click();
-  const csv = 'Participant;Age;Grip (kg);Arm\nP01;31;42,5;left\nP02;28;38,0;right\nP03;45;NA;left\n';
-  await page.getByTestId('import-file').setInputFiles({ name: 'grip.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  const csv =
+    'Participant;Age;Grip (kg);Arm\nP01;31;42,5;left\nP02;28;38,0;right\nP03;45;NA;left\n';
+  await page
+    .getByTestId('import-file')
+    .setInputFiles({ name: 'grip.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
   const table = page.getByTestId('import-mapping');
   await expect(page.getByRole('dialog')).toContainText('semicolon-separated · decimal comma');
   await expect(table.getByRole('radio', { name: 'Use Participant as subject ID' })).toBeChecked();

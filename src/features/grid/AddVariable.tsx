@@ -82,7 +82,13 @@ export function AddVariable({ onCreated }: { onCreated: (id: string) => void }) 
           {type === 'number' && (
             <div>
               <Label htmlFor="var-unit">Unit (optional)</Label>
-              <Input id="var-unit" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="e.g. kg" autoComplete="off" />
+              <Input
+                id="var-unit"
+                value={unit}
+                onChange={(e) => setUnit(e.target.value)}
+                placeholder="e.g. kg"
+                autoComplete="off"
+              />
             </div>
           )}
           <div className="flex items-center justify-between pt-1">

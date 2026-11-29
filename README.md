@@ -1,0 +1,112 @@
+# Modulo Lab
+
+A calm, keyboard-first web app for entering, analysing and charting data from small research studies.
+
+![Data view](docs/screenshots/data-light.png)
+
+- **Data**: a spreadsheet-like grid. Tab/Enter flow like Google Sheets, paste blocks from Excel or Sheets, undo/redo, autosave, live n · mean ± SD per column, non-blocking validation and outlier hints.
+- **Charts**: X · Y · Group · Type chips with a live preview. Scatter (regression + 95% CI), line, bar (mean ± SD/SEM/CI), box, violin, histogram and paired, with an r/R²/p/n overlay. Export PNG (1×/2×/4×) or SVG, white or transparent, exactly as shown.
+- **Stats**: descriptives, a Pearson/Spearman correlation heatmap (click a cell to open the scatter), linear regression with residuals, Welch / paired t-tests, Mann–Whitney, ANOVA, Kruskal–Wallis and Shapiro–Wilk with a Q–Q plot. Every result names the test used, gives n, and has a one-line interpretation.
+- **Import / export**: CSV import with column mapping (delimiter, decimal comma, header, types and units, new study or append, undo), CSV export, and JSON backup/restore.
+
+Everything runs in the browser and is stored in IndexedDB. No account, no backend and no telemetry.
+
+| | |
+|---|---|
+| ![Charts, dark](docs/screenshots/charts-dark.png) | ![Stats](docs/screenshots/stats-light.png) |
+
+## Run
+
+```bash
+npm install
+```
+
+```bash
+npm run dev          # http://localhost:5173
+```
+
+```bash
+npm test             # unit tests (stats, io, model) — Vitest
+```
+
+```bash
+npm run e2e          # Playwright smoke tests (builds + previews automatically)
+```
+
+```bash
+npm run build        # type-check + production build to dist/
+```
+
+Other scripts: `npm run lint`, `npm run format`, `npm run preview`.
+
+## Keyboard
+
+| Where | Keys |
+|---|---|
+| Anywhere | `Ctrl/⌘ K` command palette · `Alt 1/2/3` Data / Charts / Stats · `Ctrl/⌘ Z`, `Ctrl/⌘ ⇧ Z` undo / redo |
+| Grid (navigate) | arrows move (`⇧` extends, `Ctrl/⌘` jumps to edge) · type to overwrite · `Enter`/`F2` edit · `Delete` clear · `Ctrl/⌘ C/X/V` copy, cut, paste blocks · `Ctrl/⌘ D` duplicate row · `Ctrl/⌘ ⇧ ⌫` delete rows · `Ctrl/⌘ A` select all |
+| Grid (editing) | `Enter` commit ↓ (after a Tab run, returns to the starting column) · `Tab`/`⇧Tab` commit →/← · `Esc` cancel · arrows commit + move when you started by typing |
+
+The last row is always a blank "New…" row. Typing into it creates a subject with the next ID (S01, S02, …).
+
+## Project structure
+
+```
+src/
+  model/         types, pure study operations, value parsing, ids, seed, schema migrations
+  persistence/   StudyRepository interface + IndexedDB / in-memory implementations, backup format
+  stats/         framework-free statistics (special functions, distributions, tests) + tests
+  io/            CSV parse / type detection / mapping / export (+ tests), downloads
+  store/         Zustand app store (undo stack, autosave), UI store, shared actions
+  features/
+    grid/        DataGrid (virtualised, keyboard model), headers, toolbar, add-variable
+    charts/      Observable Plot renderer, builder chips, style popover, export, gallery
+    stats/       Stats tab sections
+    import/      CSV import dialog
+    shell/       top bar, command palette, toast
+    onboarding/  welcome screen, new-study dialog
+  ui/            small design-system primitives on top of Radix
+e2e/             Playwright smoke tests
+docs/            research.md, design-decisions.md, data-model.md, screenshots/
+scripts/         stats-reference.py (regenerates SciPy reference values for tests)
+```
+
+## Deploy to Vercel
+
+The app is a standard Vite SPA, so no configuration is needed.
+
+1. Push the repository to GitHub.
+2. In Vercel choose **Add New → Project**, import the repo, and keep the detected settings (Framework *Vite*, build `npm run build`, output `dist`).
+3. Deploy. There are no environment variables or secrets.
+
+Or with the CLI:
+
+```bash
+npx vercel --prod
+```
+
+## Swapping persistence for a real database
+
+All storage goes through one interface, `src/persistence/StudyRepository.ts`:
+
+```ts
+interface StudyRepository {
+  list(): Promise<StudyMeta[]>;
+  get(id: string): Promise<Study | null>;
+  save(study: Study): Promise<void>;
+  delete(id: string): Promise<void>;
+}
+```
+
+`src/persistence/index.ts` is the **only** file that chooses the implementation. To move to Postgres (Vercel Postgres/Neon or Supabase):
+
+1. Add Vercel Functions in `api/` (for example `api/studies/index.ts` and `api/studies/[id].ts`) that read and write the tables in [`docs/data-model.md`](docs/data-model.md). Vercel serves `api/*.ts` next to a Vite build automatically. The connection string comes from the integration's env var.
+2. Write `HttpStudyRepository implements StudyRepository` that calls those endpoints, running `migrateStudy()` on every document it reads.
+3. Return it from `src/persistence/index.ts`. Nothing else changes.
+4. To move existing data, use **Export → Backup everything** in the old app, then **Restore** in the new one.
+
+## Docs
+
+- [`docs/research.md`](docs/research.md): Phase 0 research with sources.
+- [`docs/design-decisions.md`](docs/design-decisions.md): one-page summary of the decisions.
+- [`docs/data-model.md`](docs/data-model.md): document model, versioning, planned SQL schema.

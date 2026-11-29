@@ -106,7 +106,11 @@ export function addVariable(study: Study, variable: Variable, index?: number): S
   return touch({ ...study, variables: vars });
 }
 
-export function updateVariable(study: Study, id: string, patch: Partial<Omit<Variable, 'id'>>): Study {
+export function updateVariable(
+  study: Study,
+  id: string,
+  patch: Partial<Omit<Variable, 'id'>>,
+): Study {
   const old = study.variables.find((v) => v.id === id);
   if (!old) return study;
   const next: Variable = { ...old, ...patch };

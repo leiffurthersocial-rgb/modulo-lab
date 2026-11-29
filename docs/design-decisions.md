@@ -67,3 +67,15 @@ Hues are warm neutrals (OKLCH hue ≈ 75), with **one accent: ink blue**. Each t
 - Shapiro–Wilk is included (a port of AS R94, n = 3…5000).
 - Skew and kurtosis use the adjusted (G1/G2, excess) definitions used by SPSS, Excel and SAS, and are labelled as such.
 - Quartiles use R type 7.
+
+## Decisions made during the build
+
+- **Tab shortcuts are `Alt+1/2/3`**, not `Ctrl/⌘+1–3`, because browsers reserve those for switching tabs and pages can't override them.
+- **The chart theme defaults to "Auto".** The on-screen preview follows the app's light or dark theme. White and transparent exports always use the light scheme, and *As shown* exports the preview as it looks. In dark mode, dark-ish palette hues are lifted for contrast.
+- **Categorical charts are laid out by hand.** Bar, box and violin use explicit category positions on a linear axis instead of Plot facets, which gave full control over grouped offsets and jitter. Box quartiles are type 7, matching the Stats tab.
+- **Number parsing.** A single comma is a decimal comma (`82,5` → 82.5). Several commas are thousands separators. On CSV import the file's decimal convention is detected and can be overridden.
+- **CSV missing tokens.** `NA`, `n/a`, `-`, `.`, `null` and `#N/A` import as missing. Values that don't fit a column's type are kept as text and flagged, never silently dropped.
+- **Type detection.** A column is a category only when its values repeat. Numbers with leading zeros (`007`) become text.
+- **Statistics references.** The NIST StRD site couldn't be reached from the build environment. The tests use SciPy 1.18 reference values instead (`scripts/stats-reference.py`), which follow the same conventions as R. All 50+ statistical assertions agree to 1e-9 relative or better; Shapiro–Wilk agrees to 1e-6 in W.
+- **Added beyond the brief.** Kruskal–Wallis (the non-parametric pair to ANOVA), Hedges' g, and the rank-biserial effect size. **Not implemented:** the Wilcoxon signed-rank test for paired non-parametric comparisons.
+- **Performance.** Grid rows are memoised with stable callbacks. Outlier fences are cached per column by a cheap fingerprint, and footer stats are computed in a single pass. At 5,000 × 30 in a production build this gives about 15 ms per cursor move, under 80 ms per committed edit, and about 35 fps under an aggressive synthetic scroll.

@@ -120,7 +120,11 @@ export function ColumnHeader({
                 type="button"
                 className="flex min-w-0 flex-1 items-center gap-1.5 px-2.5 text-left text-xs font-medium text-fg-2 outline-none hover:bg-muted hover:text-fg focus-visible:bg-muted data-[state=open]:bg-muted data-[state=open]:text-fg"
                 onDoubleClick={openEdit}
-                title={v ? `${v.name}${v.unit ? ` (${v.unit})` : ''} · ${TYPE_LABEL[v.type]}` : 'Subject ID'}
+                title={
+                  v
+                    ? `${v.name}${v.unit ? ` (${v.unit})` : ''} · ${TYPE_LABEL[v.type]}`
+                    : 'Subject ID'
+                }
               >
                 <span className="shrink-0 text-fg-3">
                   <TypeIcon type={col.type} size={12} />
@@ -129,9 +133,16 @@ export function ColumnHeader({
                 {v?.unit && <span className="shrink-0 font-normal text-fg-3">{v.unit}</span>}
                 <span className="ml-auto flex shrink-0 items-center gap-0.5 text-fg-3">
                   {filter && <Filter size={11} className="text-accent" aria-label="Filtered" />}
-                  {sorted === 'asc' && <ArrowUp size={12} className="text-accent" aria-label="Sorted ascending" />}
-                  {sorted === 'desc' && <ArrowDown size={12} className="text-accent" aria-label="Sorted descending" />}
-                  <ChevronDown size={12} className="opacity-0 transition-opacity group-hover:opacity-100" />
+                  {sorted === 'asc' && (
+                    <ArrowUp size={12} className="text-accent" aria-label="Sorted ascending" />
+                  )}
+                  {sorted === 'desc' && (
+                    <ArrowDown size={12} className="text-accent" aria-label="Sorted descending" />
+                  )}
+                  <ChevronDown
+                    size={12}
+                    className="opacity-0 transition-opacity group-hover:opacity-100"
+                  />
                 </span>
               </button>
             </MenuTrigger>
@@ -147,7 +158,9 @@ export function ColumnHeader({
                   <MenuSubContent>
                     <MenuRadioGroup
                       value={v.type}
-                      onValueChange={(t) => commit((s) => updateVariable(s, v.id, { type: t as VariableType }))}
+                      onValueChange={(t) =>
+                        commit((s) => updateVariable(s, v.id, { type: t as VariableType }))
+                      }
                     >
                       {(['number', 'category', 'text', 'date'] as VariableType[]).map((t) => (
                         <MenuRadioItem key={t} value={t}>
@@ -159,13 +172,23 @@ export function ColumnHeader({
                 </MenuSub>
               )}
               {v && <MenuSeparator />}
-              <MenuItem icon={<ArrowUp size={13} />} onSelect={() => setSort({ col: col.id, dir: 'asc' })}>
+              <MenuItem
+                icon={<ArrowUp size={13} />}
+                onSelect={() => setSort({ col: col.id, dir: 'asc' })}
+              >
                 Sort ascending
               </MenuItem>
-              <MenuItem icon={<ArrowDown size={13} />} onSelect={() => setSort({ col: col.id, dir: 'desc' })}>
+              <MenuItem
+                icon={<ArrowDown size={13} />}
+                onSelect={() => setSort({ col: col.id, dir: 'desc' })}
+              >
                 Sort descending
               </MenuItem>
-              {sorted && <MenuItem onSelect={() => setSort(null)} className="pl-8">Clear sort</MenuItem>}
+              {sorted && (
+                <MenuItem onSelect={() => setSort(null)} className="pl-8">
+                  Clear sort
+                </MenuItem>
+              )}
               <MenuItem icon={<Filter size={13} />} onSelect={openFilter}>
                 {filter ? 'Edit filter…' : 'Filter…'}
               </MenuItem>
@@ -191,7 +214,10 @@ export function ColumnHeader({
                   >
                     Move right
                   </MenuItem>
-                  <MenuItem icon={<EyeOff size={13} />} onSelect={() => commit((s) => updateVariable(s, v.id, { hidden: true }))}>
+                  <MenuItem
+                    icon={<EyeOff size={13} />}
+                    onSelect={() => commit((s) => updateVariable(s, v.id, { hidden: true }))}
+                  >
                     Hide
                   </MenuItem>
                   <MenuSeparator />
@@ -200,7 +226,10 @@ export function ColumnHeader({
                     icon={<Trash2 size={13} />}
                     onSelect={() => {
                       commit((s) => deleteVariable(s, v.id));
-                      showToast({ message: `Deleted “${v.name}”`, action: { label: 'Undo', run: undo } });
+                      showToast({
+                        message: `Deleted “${v.name}”`,
+                        action: { label: 'Undo', run: undo },
+                      });
                     }}
                   >
                     Delete variable
@@ -224,17 +253,28 @@ export function ColumnHeader({
             className="space-y-3"
             onSubmit={(e) => {
               e.preventDefault();
-              if (name.trim()) commit((s) => updateVariable(s, v.id, { name: name.trim(), unit: unit.trim() }));
+              if (name.trim())
+                commit((s) => updateVariable(s, v.id, { name: name.trim(), unit: unit.trim() }));
               setPop(null);
             }}
           >
             <div>
               <Label htmlFor={`n-${v.id}`}>Name</Label>
-              <Input id={`n-${v.id}`} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+              <Input
+                id={`n-${v.id}`}
+                autoFocus
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
             </div>
             <div>
               <Label htmlFor={`u-${v.id}`}>Unit</Label>
-              <Input id={`u-${v.id}`} value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="none" />
+              <Input
+                id={`u-${v.id}`}
+                value={unit}
+                onChange={(e) => setUnit(e.target.value)}
+                placeholder="none"
+              />
             </div>
             <div className="flex justify-end">
               <Button type="submit" variant="primary" size="sm">
@@ -252,11 +292,24 @@ export function ColumnHeader({
             }}
           >
             <Label htmlFor={`f-${col.id}`}>Filter {v ? v.name : 'Subject'}</Label>
-            <Input id={`f-${col.id}`} autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={FILTER_HINT[col.type]} />
+            <Input
+              id={`f-${col.id}`}
+              autoFocus
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={FILTER_HINT[col.type]}
+            />
             <p className="mt-1.5 text-2xs text-fg-3">{FILTER_HINT[col.type]}</p>
             <div className="mt-3 flex justify-end gap-2">
               {filter && (
-                <Button size="sm" variant="ghost" onClick={() => { setFilter(col.id, ''); setPop(null); }}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setFilter(col.id, '');
+                    setPop(null);
+                  }}
+                >
                   Clear
                 </Button>
               )}

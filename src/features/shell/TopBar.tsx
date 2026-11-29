@@ -21,7 +21,15 @@ import { useApp, type Tab } from '@/store/useApp';
 import { useUi } from '@/store/useUi';
 import { Button, Kbd } from '@/ui/controls';
 import { ALT, MOD } from '@/ui/icons';
-import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger, Tooltip } from '@/ui/overlays';
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuLabel,
+  MenuSeparator,
+  MenuTrigger,
+  Tooltip,
+} from '@/ui/overlays';
 
 export function Logo() {
   return (
@@ -32,7 +40,9 @@ export function Logo() {
         <circle cx="16" cy="14" r="3" fill="var(--accent-fg)" opacity=".8" />
         <circle cx="22" cy="10" r="3" fill="var(--accent-fg)" opacity=".6" />
       </svg>
-      <span className="hidden whitespace-nowrap text-sm font-semibold tracking-tight lg:inline">Modulo Lab</span>
+      <span className="hidden whitespace-nowrap text-sm font-semibold tracking-tight lg:inline">
+        Modulo Lab
+      </span>
     </div>
   );
 }
@@ -62,10 +72,16 @@ function StudySwitcher() {
         <MenuLabel>Studies</MenuLabel>
         <div className="max-h-72 overflow-auto">
           {studies.map((m) => (
-            <MenuItem key={m.id} onSelect={() => openStudy(m.id)} icon={m.id === study.id ? <Check size={13} className="text-accent" /> : <span />}>
+            <MenuItem
+              key={m.id}
+              onSelect={() => openStudy(m.id)}
+              icon={m.id === study.id ? <Check size={13} className="text-accent" /> : <span />}
+            >
               <span className="flex items-baseline justify-between gap-3">
                 <span className="truncate">{m.name}</span>
-                <span className="shrink-0 text-2xs text-fg-3 tnum">{m.subjectCount} × {m.variableCount}</span>
+                <span className="shrink-0 text-2xs text-fg-3 tnum">
+                  {m.subjectCount} × {m.variableCount}
+                </span>
               </span>
             </MenuItem>
           ))}
@@ -82,8 +98,14 @@ function StudySwitcher() {
           danger
           icon={<Trash2 size={13} />}
           onSelect={() => {
-            if (window.confirm(`Delete “${study.name}”? This cannot be undone. (Tip: Export → Backup first.)`)) {
-              void deleteStudy(study.id).then(() => showToast({ message: `Deleted “${study.name}”` }));
+            if (
+              window.confirm(
+                `Delete “${study.name}”? This cannot be undone. (Tip: Export → Backup first.)`,
+              )
+            ) {
+              void deleteStudy(study.id).then(() =>
+                showToast({ message: `Deleted “${study.name}”` }),
+              );
             }
           }}
         >
@@ -153,7 +175,18 @@ export function TopBar() {
           <StudySwitcher />
           <nav role="tablist" aria-label="Views" className="ml-2 flex items-center gap-0.5">
             {TABS.map((t) => (
-              <Tooltip key={t.id} content={<span>{t.label} <span className="opacity-60">{ALT}{t.key}</span></span>}>
+              <Tooltip
+                key={t.id}
+                content={
+                  <span>
+                    {t.label}{' '}
+                    <span className="opacity-60">
+                      {ALT}
+                      {t.key}
+                    </span>
+                  </span>
+                }
+              >
                 <button
                   role="tab"
                   type="button"
@@ -183,10 +216,23 @@ export function TopBar() {
           <span className="pr-4">Search or run…</span>
           <Kbd>{MOD}K</Kbd>
         </button>
-        <Button size="sm" variant="ghost" className="xl:hidden" aria-label="Open command palette" onClick={() => setPaletteOpen(true)} icon={<Search size={14} />} />
+        <Button
+          size="sm"
+          variant="ghost"
+          className="xl:hidden"
+          aria-label="Open command palette"
+          onClick={() => setPaletteOpen(true)}
+          icon={<Search size={14} />}
+        />
         {study && (
           <>
-            <Button size="sm" variant="ghost" icon={<Upload size={13} />} onClick={() => openImport()} aria-label="Import">
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={<Upload size={13} />}
+              onClick={() => openImport()}
+              aria-label="Import"
+            >
               <span className="hidden lg:inline">Import</span>
             </Button>
             <Menu>
@@ -216,7 +262,18 @@ export function TopBar() {
           </>
         )}
         <Tooltip content="Toggle theme">
-          <Button size="sm" variant="ghost" aria-label="Toggle theme" onClick={toggleTheme} icon={<><Sun size={14} className="hidden dark:block" /><Moon size={14} className="dark:hidden" /></>} />
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label="Toggle theme"
+            onClick={toggleTheme}
+            icon={
+              <>
+                <Sun size={14} className="hidden dark:block" />
+                <Moon size={14} className="dark:hidden" />
+              </>
+            }
+          />
         </Tooltip>
       </div>
     </header>

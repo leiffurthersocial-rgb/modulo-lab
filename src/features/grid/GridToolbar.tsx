@@ -5,7 +5,15 @@ import { SUBJECT_COLUMN } from '@/model/types';
 import { useApp } from '@/store/useApp';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from '@/ui/overlays';
 
-function Chip({ children, onRemove, label }: { children: React.ReactNode; onRemove: () => void; label: string }) {
+function Chip({
+  children,
+  onRemove,
+  label,
+}: {
+  children: React.ReactNode;
+  onRemove: () => void;
+  label: string;
+}) {
   return (
     <span className="inline-flex h-6 items-center gap-1 rounded border border-line bg-surface pl-2 pr-0.5 text-xs text-fg-2">
       {children}
@@ -73,7 +81,11 @@ export function GridToolbar() {
           </Chip>
         )}
         {fEntries.map(([col, q]) => (
-          <Chip key={col} onRemove={() => setFilter(col, '')} label={`Clear filter on ${name(col)}`}>
+          <Chip
+            key={col}
+            onRemove={() => setFilter(col, '')}
+            label={`Clear filter on ${name(col)}`}
+          >
             <span className="text-fg">{name(col)}</span>
             <span className="font-mono text-2xs">{q}</span>
           </Chip>
@@ -91,13 +103,18 @@ export function GridToolbar() {
             <MenuContent align="start">
               <MenuLabel>Show column</MenuLabel>
               {hidden.map((v) => (
-                <MenuItem key={v.id} onSelect={() => commit((s) => updateVariable(s, v.id, { hidden: false }))}>
+                <MenuItem
+                  key={v.id}
+                  onSelect={() => commit((s) => updateVariable(s, v.id, { hidden: false }))}
+                >
                   {v.name}
                 </MenuItem>
               ))}
               <MenuItem
                 onSelect={() =>
-                  commit((s) => hidden.reduce((acc, v) => updateVariable(acc, v.id, { hidden: false }), s))
+                  commit((s) =>
+                    hidden.reduce((acc, v) => updateVariable(acc, v.id, { hidden: false }), s),
+                  )
                 }
               >
                 Show all

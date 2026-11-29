@@ -1,16 +1,15 @@
 /** Chart data preparation, validity rules and the stats overlay. Pure (no DOM). */
 import { suggestChartType } from '@/model/defaults';
 import { categoryKey, dateMs, numeric, variableLabel } from '@/model/values';
-import { SUBJECT_COLUMN, type ChartSpec, type ChartType, type Study, type Variable, type VariableType } from '@/model/types';
 import {
-  describe,
-  fmt,
-  formatP,
-  oneWayAnova,
-  pairedTTest,
-  pearson,
-  welchTTest,
-} from '@/stats';
+  SUBJECT_COLUMN,
+  type ChartSpec,
+  type ChartType,
+  type Study,
+  type Variable,
+  type VariableType,
+} from '@/model/types';
+import { describe, fmt, formatP, oneWayAnova, pairedTTest, pearson, welchTTest } from '@/stats';
 
 export const CHART_TYPES: { id: ChartType; label: string }[] = [
   { id: 'scatter', label: 'Scatter' },
@@ -69,7 +68,11 @@ export function varById(study: Study, id: string | null): Variable | null {
 }
 
 /** Apply a binding change and fix the chart type if it no longer fits. */
-export function rebind(study: Study, spec: ChartSpec, patch: Partial<Pick<ChartSpec, 'x' | 'y' | 'group'>>): ChartSpec {
+export function rebind(
+  study: Study,
+  spec: ChartSpec,
+  patch: Partial<Pick<ChartSpec, 'x' | 'y' | 'group'>>,
+): ChartSpec {
   const next = { ...spec, ...patch };
   const x = varById(study, next.x)?.type ?? null;
   const y = varById(study, next.y)?.type ?? null;
@@ -99,7 +102,11 @@ export interface Datum {
   g: string | null;
 }
 
-export function axisValue(study: Study, varId: string | null, subjectIdx: number): number | Date | string | null {
+export function axisValue(
+  study: Study,
+  varId: string | null,
+  subjectIdx: number,
+): number | Date | string | null {
   const v = varById(study, varId);
   if (!v) return null;
   const s = study.subjects[subjectIdx];
@@ -154,7 +161,10 @@ export function chartStats(study: Study, spec: ChartSpec): ChartStats | null {
         const n = data.filter((d) => d.x !== null && d.y !== null).length;
         return { text: `n = ${n}`, detail: 'Correlation needs numeric X' };
       }
-      const r = pearson(data.map((d) => d.x as number | null), data.map((d) => d.y));
+      const r = pearson(
+        data.map((d) => d.x as number | null),
+        data.map((d) => d.y),
+      );
       if (!r) return null;
       return {
         text: `r = ${fmt(r.r)} · R² = ${fmt(r.r * r.r)} · ${formatP(r.p)} · n = ${r.n}`,
@@ -162,7 +172,10 @@ export function chartStats(study: Study, spec: ChartSpec): ChartStats | null {
       };
     }
     case 'paired': {
-      const t = pairedTTest(data.map((d) => d.x as number | null), data.map((d) => d.y));
+      const t = pairedTTest(
+        data.map((d) => d.x as number | null),
+        data.map((d) => d.y),
+      );
       if (!t) return null;
       return {
         text: `Δ = ${fmt(-t.meanDiff)} · t(${t.df}) = ${fmt(t.t)} · ${formatP(t.p)} · n = ${t.n1}`,
@@ -174,7 +187,12 @@ export function chartStats(study: Study, spec: ChartSpec): ChartStats | null {
     case 'violin': {
       if (!yv || !xv) {
         const d = describe(data.map((x) => x.y));
-        return d.n ? { text: `n = ${d.n} · mean = ${fmt(d.mean)} ± ${fmt(d.sd)} SD`, detail: 'Sample SD (n − 1).' } : null;
+        return d.n
+          ? {
+              text: `n = ${d.n} · mean = ${fmt(d.mean)} ± ${fmt(d.sd)} SD`,
+              detail: 'Sample SD (n − 1).',
+            }
+          : null;
       }
       const keys = levels(data.map((d) => d.x as string | null));
       const groups = keys.map((k) => data.filter((d) => d.x === k).map((d) => d.y));
@@ -200,7 +218,12 @@ export function chartStats(study: Study, spec: ChartSpec): ChartStats | null {
     case 'histogram': {
       const vals = data.map((d) => (typeof d.x === 'number' ? d.x : d.y));
       const d = describe(vals);
-      return d.n ? { text: `n = ${d.n} · mean = ${fmt(d.mean)} ± ${fmt(d.sd)} SD`, detail: 'Sample SD (n − 1).' } : null;
+      return d.n
+        ? {
+            text: `n = ${d.n} · mean = ${fmt(d.mean)} ± ${fmt(d.sd)} SD`,
+            detail: 'Sample SD (n − 1).',
+          }
+        : null;
     }
     case 'line': {
       const n = data.filter((d) => d.x !== null && d.y !== null).length;

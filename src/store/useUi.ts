@@ -15,7 +15,8 @@ function readTheme(): ThemePref {
 
 export function applyTheme(pref: ThemePref) {
   const dark =
-    pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    pref === 'dark' ||
+    (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('dark', dark);
 }
 

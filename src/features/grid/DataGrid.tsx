@@ -11,7 +11,15 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react';
-import { appendSubjects, deleteSubjects, duplicateSubjects, moveVariable, setCellsRaw, updateVariable, type RawEdit } from '@/model/ops';
+import {
+  appendSubjects,
+  deleteSubjects,
+  duplicateSubjects,
+  moveVariable,
+  setCellsRaw,
+  updateVariable,
+  type RawEdit,
+} from '@/model/ops';
 import { SUBJECT_COLUMN, type Study, type Subject } from '@/model/types';
 import { displayValue, isInvalid, numeric } from '@/model/values';
 import { tukeyFences } from '@/stats/descriptive';
@@ -21,7 +29,15 @@ import { MOD } from '@/ui/icons';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/ui/overlays';
 import { AddVariable } from './AddVariable';
 import { ColumnHeader } from './ColumnHeader';
-import { cellOf, computeOrder, gridColumns, parseClipboard, reconcileOrder, toTSV, type GridColumn } from './view';
+import {
+  cellOf,
+  computeOrder,
+  gridColumns,
+  parseClipboard,
+  reconcileOrder,
+  toTSV,
+  type GridColumn,
+} from './view';
 
 export const ROW_H = 32;
 const HEAD_H = 34;
@@ -53,7 +69,12 @@ function useRowOrder(study: Study) {
   const sort = useApp((s) => s.sort);
   const filters = useApp((s) => s.filters);
   const version = useApp((s) => s.viewVersion);
-  const ref = useRef<{ version: number; studyId: string; ids: string[]; known: Set<string> } | null>(null);
+  const ref = useRef<{
+    version: number;
+    studyId: string;
+    ids: string[];
+    known: Set<string>;
+  } | null>(null);
   return useMemo(() => {
     const prev = ref.current;
     let ids: string[];
@@ -83,7 +104,10 @@ export function DataGrid() {
   const cols = useMemo(() => gridColumns(study), [study.variables]);
   const order = useRowOrder(study);
   const byId = useMemo(() => new Map(study.subjects.map((s) => [s.id, s])), [study.subjects]);
-  const rows = useMemo(() => order.map((id) => byId.get(id)).filter((s): s is Subject => !!s), [order, byId]);
+  const rows = useMemo(
+    () => order.map((id) => byId.get(id)).filter((s): s is Subject => !!s),
+    [order, byId],
+  );
   const rowCount = rows.length + 1; // + spare "new subject" row
 
   const [active, setActive] = useState<Pos>({ r: 0, c: 0 });
@@ -154,7 +178,8 @@ export function DataGrid() {
       const w = cols[p.c]?.width ?? 0;
       const stickyW = GUTTER_W + (p.c > 0 ? cols[0].width : 0);
       if (p.c > 0 && left < el.scrollLeft + stickyW) el.scrollLeft = left - stickyW;
-      else if (left + w > el.scrollLeft + el.clientWidth) el.scrollLeft = left + w - el.clientWidth + 8;
+      else if (left + w > el.scrollLeft + el.clientWidth)
+        el.scrollLeft = left + w - el.clientWidth + 8;
     },
     [virtualizer, cols],
   );
@@ -162,7 +187,10 @@ export function DataGrid() {
   const moveTo = useCallback(
     (p: Pos, opts: { extend?: boolean; maxRow?: number } = {}) => {
       const maxR = (opts.maxRow ?? rowCount) - 1;
-      const n = { r: Math.max(0, Math.min(p.r, maxR)), c: Math.max(0, Math.min(p.c, cols.length - 1)) };
+      const n = {
+        r: Math.max(0, Math.min(p.r, maxR)),
+        c: Math.max(0, Math.min(p.c, cols.length - 1)),
+      };
       setActive(n);
       if (!opts.extend) setAnchor(n);
       requestAnimationFrame(() => scrollIntoView(n));
@@ -269,7 +297,8 @@ export function DataGrid() {
     const edits: RawEdit[] = [];
     for (const s of selectedSubjects()) {
       for (let c = sel.c0; c <= sel.c1; c++) {
-        if (cols[c].id !== SUBJECT_COLUMN) edits.push({ subjectId: s.id, col: cols[c].id, raw: '' });
+        if (cols[c].id !== SUBJECT_COLUMN)
+          edits.push({ subjectId: s.id, col: cols[c].id, raw: '' });
       }
     }
     if (edits.length) commit((st) => setCellsRaw(st, edits));
@@ -339,7 +368,10 @@ export function DataGrid() {
     setAnchor({ r: sel.r0, c: sel.c0 });
     setActive({ r: lastR, c: lastC });
     if (newRows.length) {
-      showToast({ message: `Pasted ${h} × ${w} · added ${newRows.length} subjects`, action: { label: 'Undo', run: undo } });
+      showToast({
+        message: `Pasted ${h} × ${w} · added ${newRows.length} subjects`,
+        action: { label: 'Undo', run: undo },
+      });
     }
   };
 
@@ -479,7 +511,9 @@ export function DataGrid() {
     const id = col.variable.id;
     const onMove = (ev: PointerEvent) => {
       const w = Math.max(64, Math.min(480, startW + ev.clientX - startX));
-      useApp.getState().commit((s) => updateVariable(s, id, { width: Math.round(w) }), { undoable: false });
+      useApp
+        .getState()
+        .commit((s) => updateVariable(s, id, { width: Math.round(w) }), { undoable: false });
     };
     const onUp = () => {
       window.removeEventListener('pointermove', onMove);
@@ -493,7 +527,9 @@ export function DataGrid() {
 
   // ---------- Derived per-column info ----------
   const fencesRef = useRef(new Map<string, { lo: number; hi: number }>());
-  const fenceCache = useRef(new Map<string, { key: string; f: { lo: number; hi: number } | null }>());
+  const fenceCache = useRef(
+    new Map<string, { key: string; f: { lo: number; hi: number } | null }>(),
+  );
   const fences = useMemo(() => {
     const m = new Map<string, { lo: number; hi: number }>();
     for (const c of cols) {
@@ -522,7 +558,9 @@ export function DataGrid() {
     }
     // Reuse the previous Map when nothing changed so rows don't re-render on every edit
     const prev = fencesRef.current;
-    const same = prev.size === m.size && [...m].every(([k, v]) => prev.get(k)?.lo === v.lo && prev.get(k)?.hi === v.hi);
+    const same =
+      prev.size === m.size &&
+      [...m].every(([k, v]) => prev.get(k)?.lo === v.lo && prev.get(k)?.hi === v.hi);
     if (!same) fencesRef.current = m;
     return fencesRef.current;
   }, [cols, study.subjects]);
@@ -531,7 +569,16 @@ export function DataGrid() {
     const m = new Map<string, string[]>();
     for (const c of cols) {
       if (c.type !== 'category') continue;
-      m.set(c.id, [...new Set(study.subjects.map((s) => s.values[c.id]).filter((v): v is string => typeof v === 'string'))].sort());
+      m.set(
+        c.id,
+        [
+          ...new Set(
+            study.subjects
+              .map((s) => s.values[c.id])
+              .filter((v): v is string => typeof v === 'string'),
+          ),
+        ].sort(),
+      );
     }
     return m;
   }, [cols, study.subjects]);
@@ -551,22 +598,23 @@ export function DataGrid() {
   const activeCol = cols[active.c];
   const activeId = `cell-${active.r}-${active.c}`;
 
-  const editor = edit && activeCol ? (
-    <CellEditor
-      key={`${active.r}-${active.c}`}
-      value={edit.draft}
-      mode={edit.mode}
-      numeric={activeCol.type === 'number'}
-      listId={activeCol.type === 'category' ? `levels-${activeCol.id}` : undefined}
-      onChange={(draft) => {
-        const next = { ...editRef.current!, draft };
-        editRef.current = next;
-        setEdit(next);
-      }}
-      onFinish={finishEdit}
-      onCancel={cancelEdit}
-    />
-  ) : null;
+  const editor =
+    edit && activeCol ? (
+      <CellEditor
+        key={`${active.r}-${active.c}`}
+        value={edit.draft}
+        mode={edit.mode}
+        numeric={activeCol.type === 'number'}
+        listId={activeCol.type === 'category' ? `levels-${activeCol.id}` : undefined}
+        onChange={(draft) => {
+          const next = { ...editRef.current!, draft };
+          editRef.current = next;
+          setEdit(next);
+        }}
+        onFinish={finishEdit}
+        onCancel={cancelEdit}
+      />
+    ) : null;
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
@@ -577,7 +625,11 @@ export function DataGrid() {
           ))}
         </datalist>
       ))}
-      <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-auto scrollbar-thin" data-testid="grid-scroll">
+      <div
+        ref={scrollRef}
+        className="relative min-h-0 flex-1 overflow-auto scrollbar-thin"
+        data-testid="grid-scroll"
+      >
         <div
           ref={gridRef}
           role="grid"
@@ -751,10 +803,19 @@ const GridRow = memo(function GridRow({
               </button>
             </MenuTrigger>
             <MenuContent align="start">
-              <MenuItem icon={<Copy size={13} />} shortcut={`${MOD}D`} onSelect={() => onDuplicate([subject.id])}>
+              <MenuItem
+                icon={<Copy size={13} />}
+                shortcut={`${MOD}D`}
+                onSelect={() => onDuplicate([subject.id])}
+              >
                 Duplicate subject
               </MenuItem>
-              <MenuItem danger icon={<Trash2 size={13} />} shortcut={`${MOD}⇧⌫`} onSelect={() => onDelete([subject.id])}>
+              <MenuItem
+                danger
+                icon={<Trash2 size={13} />}
+                shortcut={`${MOD}⇧⌫`}
+                onSelect={() => onDelete([subject.id])}
+              >
                 Delete subject
               </MenuItem>
             </MenuContent>
@@ -782,7 +843,11 @@ const GridRow = memo(function GridRow({
               right ? 'justify-end tnum' : 'justify-start',
               type === 'date' && 'tnum',
               c === 0 && 'sticky left-12 z-10 font-medium',
-              c === 0 ? (selected ? 'bg-[color-mix(in_srgb,var(--accent)_8%,var(--bg))]' : 'bg-bg') : selected && 'bg-[var(--sel)]',
+              c === 0
+                ? selected
+                  ? 'bg-[color-mix(in_srgb,var(--accent)_8%,var(--bg))]'
+                  : 'bg-bg'
+                : selected && 'bg-[var(--sel)]',
               isActive && 'z-[11]',
             )}
             onMouseDown={(e) => onCellDown(r, c, e)}
@@ -799,14 +864,25 @@ const GridRow = memo(function GridRow({
             {isActive && editor ? (
               editor
             ) : spare ? (
-              c === 0 ? <span className="text-fg-3">New…</span> : null
+              c === 0 ? (
+                <span className="text-fg-3">New…</span>
+              ) : null
             ) : (
               <>
-                {outlier && <span className={clsx('absolute top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-warn', right ? 'left-2' : 'right-2')} aria-label="Possible outlier" />}
+                {outlier && (
+                  <span
+                    className={clsx(
+                      'absolute top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-warn',
+                      right ? 'left-2' : 'right-2',
+                    )}
+                    aria-label="Possible outlier"
+                  />
+                )}
                 <span
                   className={clsx(
                     'truncate',
-                    invalid && 'text-danger underline decoration-danger/60 decoration-wavy underline-offset-4',
+                    invalid &&
+                      'text-danger underline decoration-danger/60 decoration-wavy underline-offset-4',
                   )}
                 >
                   {displayValue(v)}
@@ -814,7 +890,10 @@ const GridRow = memo(function GridRow({
               </>
             )}
             {isActive && (
-              <span className="pointer-events-none absolute -inset-px rounded-[2px] ring-2 ring-inset ring-accent" aria-hidden />
+              <span
+                className="pointer-events-none absolute -inset-px rounded-[2px] ring-2 ring-inset ring-accent"
+                aria-hidden
+              />
             )}
           </div>
         );
@@ -876,9 +955,20 @@ function CellEditor({
         } else if (k === 'Escape') {
           e.preventDefault();
           onCancel();
-        } else if (mode === 'replace' && (k === 'ArrowDown' || k === 'ArrowUp' || k === 'ArrowLeft' || k === 'ArrowRight')) {
+        } else if (
+          mode === 'replace' &&
+          (k === 'ArrowDown' || k === 'ArrowUp' || k === 'ArrowLeft' || k === 'ArrowRight')
+        ) {
           e.preventDefault();
-          onFinish(k === 'ArrowDown' ? 'down' : k === 'ArrowUp' ? 'up' : k === 'ArrowLeft' ? 'left' : 'right');
+          onFinish(
+            k === 'ArrowDown'
+              ? 'down'
+              : k === 'ArrowUp'
+                ? 'up'
+                : k === 'ArrowLeft'
+                  ? 'left'
+                  : 'right',
+          );
         }
       }}
       className={clsx(
@@ -891,7 +981,15 @@ function CellEditor({
 
 // ---------- Footer ----------
 
-function GridFooter({ rows, cols, template }: { rows: Subject[]; cols: GridColumn[]; template: string }) {
+function GridFooter({
+  rows,
+  cols,
+  template,
+}: {
+  rows: Subject[];
+  cols: GridColumn[];
+  template: string;
+}) {
   const summaries = useMemo(
     () =>
       cols.map((col) => {
@@ -915,7 +1013,8 @@ function GridFooter({ rows, cols, template }: { rows: Subject[]; cols: GridColum
           return `n ${n} · ${f(m)}${n > 1 ? ` ± ${f(Math.sqrt(m2 / (n - 1)))}` : ''}`;
         }
         const present = vals.filter((v) => v !== null && v !== '');
-        if (col.type === 'category') return `n ${present.length} · ${new Set(present.map(String)).size} levels`;
+        if (col.type === 'category')
+          return `n ${present.length} · ${new Set(present.map(String)).size} levels`;
         return `n ${present.length}`;
       }),
     [rows, cols],
