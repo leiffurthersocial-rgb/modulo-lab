@@ -53,16 +53,19 @@ function useRowOrder(study: Study) {
   const sort = useApp((s) => s.sort);
   const filters = useApp((s) => s.filters);
   const version = useApp((s) => s.viewVersion);
-  const ref = useRef<{ version: number; studyId: string; ids: string[] } | null>(null);
+  const ref = useRef<{ version: number; studyId: string; ids: string[]; known: Set<string> } | null>(null);
   return useMemo(() => {
     const prev = ref.current;
     let ids: string[];
+    let known: Set<string>;
     if (!prev || prev.version !== version || prev.studyId !== study.id) {
       ids = computeOrder(study, sort, filters);
+      known = new Set(study.subjects.map((s) => s.id));
     } else {
-      ids = reconcileOrder(prev.ids, study);
+      known = prev.known;
+      ids = reconcileOrder(prev.ids, study, known);
     }
-    ref.current = { version, studyId: study.id, ids };
+    ref.current = { version, studyId: study.id, ids, known };
     return ids;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [study.subjects, study.id, version]);

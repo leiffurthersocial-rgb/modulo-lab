@@ -32,7 +32,7 @@ export function Logo() {
         <circle cx="16" cy="14" r="3" fill="var(--accent-fg)" opacity=".8" />
         <circle cx="22" cy="10" r="3" fill="var(--accent-fg)" opacity=".6" />
       </svg>
-      <span className="hidden text-sm font-semibold tracking-tight sm:inline">Modulo Lab</span>
+      <span className="hidden whitespace-nowrap text-sm font-semibold tracking-tight lg:inline">Modulo Lab</span>
     </div>
   );
 }
@@ -176,16 +176,17 @@ export function TopBar() {
         <button
           type="button"
           onClick={() => setPaletteOpen(true)}
-          className="hidden h-7 items-center gap-2 rounded border border-line bg-surface pl-2 pr-1 text-xs text-fg-3 hover:border-line-strong hover:text-fg-2 md:flex"
+          className="hidden h-7 items-center gap-2 rounded border border-line bg-surface pl-2 pr-1 text-xs text-fg-3 hover:border-line-strong hover:text-fg-2 xl:flex"
           aria-label="Open command palette"
         >
           <Search size={12} />
           <span className="pr-4">Search or run…</span>
           <Kbd>{MOD}K</Kbd>
         </button>
+        <Button size="sm" variant="ghost" className="xl:hidden" aria-label="Open command palette" onClick={() => setPaletteOpen(true)} icon={<Search size={14} />} />
         {study && (
           <>
-            <Button size="sm" variant="ghost" icon={<Upload size={13} />} onClick={() => openImport()}>
+            <Button size="sm" variant="ghost" icon={<Upload size={13} />} onClick={() => openImport()} aria-label="Import">
               <span className="hidden lg:inline">Import</span>
             </Button>
             <Menu>

@@ -142,11 +142,16 @@ export function computeOrder(
  * Keep the previous order stable while typing: drop deleted ids and append new ones at the end.
  * The full sort/filter is only re-applied when the view version changes.
  */
-export function reconcileOrder(prev: string[], study: Study): string[] {
+export function reconcileOrder(prev: string[], study: Study, known: Set<string>): string[] {
   const exists = new Set(study.subjects.map((s) => s.id));
   const kept = prev.filter((id) => exists.has(id));
-  const seen = new Set(kept);
-  for (const s of study.subjects) if (!seen.has(s.id)) kept.push(s.id);
+  // Only subjects created since the last full sort/filter are appended (filtered-out rows stay hidden)
+  for (const s of study.subjects) {
+    if (!known.has(s.id)) {
+      kept.push(s.id);
+      known.add(s.id);
+    }
+  }
   return kept;
 }
 
