@@ -106,12 +106,13 @@ export function detectType(values: string[], decimalComma: boolean): DetectedTyp
     const leadingZero = present.some((v) => /^0\d/.test(v.trim()));
     return leadingZero ? { type: 'text', confidence: 'medium' } : { type: 'number', confidence: 'high' };
   }
-  if (nums / present.length >= 0.9) return { type: 'number', confidence: 'medium' };
+  if (nums / present.length >= 0.8) return { type: 'number', confidence: 'medium' };
   const dates = present.filter((v) => parseDate(v) !== null).length;
   if (dates === present.length) return { type: 'date', confidence: 'high' };
   const distinct = new Set(present.map((v) => v.trim())).size;
   const avgLen = present.reduce((a, v) => a + v.length, 0) / present.length;
-  if (avgLen <= 24 && (distinct <= 12 || distinct <= present.length * 0.5)) {
+  // Categories repeat: require at least one repeated value (all-unique short strings are names/IDs → text)
+  if (avgLen <= 24 && distinct < present.length && (distinct <= 12 || distinct <= present.length * 0.5)) {
     return { type: 'category', confidence: distinct <= 6 ? 'high' : 'medium' };
   }
   return { type: 'text', confidence: 'medium' };
