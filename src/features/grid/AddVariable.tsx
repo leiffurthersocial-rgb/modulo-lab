@@ -77,33 +77,6 @@ export function AddVariable({ onCreated }: { onCreated: (id: string) => void }) 
               autoComplete="off"
             />
           </div>
-          <Segmented<'entered' | 'calculated'>
-            ariaLabel="Column kind"
-            value={mode}
-            onChange={(m) => {
-              setMode(m);
-              if (m === 'calculated' && type !== 'category') setType('number');
-            }}
-            className="w-full [&>button]:flex-1"
-            options={[
-              {
-                value: 'entered',
-                label: (
-                  <>
-                    <PenLine size={12} /> Entered
-                  </>
-                ),
-              },
-              {
-                value: 'calculated',
-                label: (
-                  <>
-                    <SquareFunction size={12} /> Calculated
-                  </>
-                ),
-              },
-            ]}
-          />
           {mode === 'calculated' && study && (
             <FormulaField
               study={study}
@@ -146,7 +119,26 @@ export function AddVariable({ onCreated }: { onCreated: (id: string) => void }) 
             </div>
           )}
           <div className="flex items-center justify-between pt-1">
-            <span className="text-2xs text-fg-3">Enter to add</span>
+            <button
+              type="button"
+              onClick={() => {
+                const m = mode === 'entered' ? 'calculated' : 'entered';
+                setMode(m);
+                if (m === 'calculated' && type !== 'category') setType('number');
+              }}
+              className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-xs text-fg-2 hover:bg-muted hover:text-fg touch:py-2"
+              aria-pressed={mode === 'calculated'}
+            >
+              {mode === 'entered' ? (
+                <>
+                  <SquareFunction size={12} /> Calculated column…
+                </>
+              ) : (
+                <>
+                  <PenLine size={12} /> Entered values instead
+                </>
+              )}
+            </button>
             <Button type="submit" variant="primary" size="sm" disabled={!name.trim() || !formulaOk}>
               {mode === 'calculated' ? 'Add calculated column' : 'Add variable'}
             </Button>

@@ -142,3 +142,24 @@ test('example picker: choose a dataset, size and no missing values', async ({ pa
   await expect(page.getByTestId('grid-footer')).toContainText('n 60');
   await expect(page.getByTestId('grid-footer').getByText(/^n 60 · /)).toHaveCount(9); // all 9 variables complete
 });
+
+test('calculated column from a formula', async ({ page }) => {
+  await fresh(page);
+  await page.getByTestId('start-example').click();
+  await page.getByTestId('example-create').click();
+  await page.getByRole('button', { name: 'Add variable' }).click();
+  await page.keyboard.type('Gain');
+  await page.getByRole('button', { name: /Calculated column/ }).click();
+  await page.locator('#formula-input').fill('[Squat 1RM post] - [Squat 1RM pre]');
+  await expect(page.getByTestId('formula-preview')).toContainText('S01 10');
+  await page.getByRole('button', { name: 'Add calculated column' }).click();
+  // 13 complete pairs → n 13; S12 has no pre-test so its gain is missing
+  await expect(page.getByTestId('grid-footer')).toContainText('n 13 · 6.538');
+  await expect(page.getByRole('columnheader', { name: /Gain/ }).getByLabel('Calculated column')).toBeVisible();
+  // editing an input recomputes the formula
+  await page.getByRole('gridcell', { name: '150', exact: true }).first().dblclick();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type('160');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('grid-footer')).toContainText('n 13 · 7.308');
+});
