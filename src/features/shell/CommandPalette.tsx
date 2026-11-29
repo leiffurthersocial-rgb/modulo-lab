@@ -6,6 +6,7 @@ import {
   Database,
   FileJson,
   FileSpreadsheet,
+  FileText,
   FlaskConical,
   Keyboard,
   LineChart,
@@ -170,6 +171,12 @@ export function CommandPalette() {
                   </Item>
                   <Item icon={<FileSpreadsheet size={14} />} onSelect={run(exportStudyCsv)}>
                     Export data as CSV
+                  </Item>
+                  <Item
+                    icon={<FileText size={14} />}
+                    onSelect={run(() => ui().setReportOpen(true), true)}
+                  >
+                    Create PDF report…
                   </Item>
                   <Item icon={<FileJson size={14} />} onSelect={run(exportStudyJson)}>
                     Export study as JSON

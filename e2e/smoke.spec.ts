@@ -165,3 +165,21 @@ test('calculated column from a formula', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('grid-footer')).toContainText('n 13 · 7.308');
 });
+
+test('PDF report download', async ({ page }) => {
+  await fresh(page);
+  await page.getByTestId('start-example').click();
+  await page.getByTestId('example-create').click();
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'PDF report…' }).click();
+  await page.getByLabel('Author (optional)').fill('Test Lab');
+  const [download] = await Promise.all([
+    page.waitForEvent('download', { timeout: 20_000 }),
+    page.getByTestId('report-download').click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/report\.pdf$/);
+  const pdf = readFileSync(await download.path());
+  expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  expect(pdf.length).toBeGreaterThan(50_000); // includes chart images
+  await download.saveAs('test-results/report.pdf');
+});

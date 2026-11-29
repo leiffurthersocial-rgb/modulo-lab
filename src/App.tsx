@@ -16,6 +16,7 @@ import { TooltipProvider } from '@/ui/overlays';
 const ChartsView = lazy(() => import('@/features/charts/ChartsView'));
 const StatsView = lazy(() => import('@/features/stats/StatsView'));
 const ImportDialog = lazy(() => import('@/features/import/ImportDialog'));
+const ReportDialog = lazy(() => import('@/features/report/ReportDialog'));
 
 const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
@@ -25,6 +26,7 @@ export default function App() {
   const study = useApp((s) => s.study);
   const tab = useApp((s) => s.tab);
   const importOpen = useUi((s) => s.importOpen);
+  const reportOpen = useUi((s) => s.reportOpen);
 
   useEffect(() => {
     void useApp.getState().init();
@@ -131,6 +133,11 @@ export default function App() {
       {importOpen && (
         <Suspense fallback={null}>
           <ImportDialog />
+        </Suspense>
+      )}
+      {reportOpen && study && (
+        <Suspense fallback={null}>
+          <ReportDialog />
         </Suspense>
       )}
       <ToastHost />

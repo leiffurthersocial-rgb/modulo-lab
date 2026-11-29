@@ -6,6 +6,7 @@ import {
   Download,
   FileJson,
   FileSpreadsheet,
+  FileText,
   Keyboard,
   Loader2,
   Moon,
@@ -246,6 +247,12 @@ export function TopBar() {
                 <MenuLabel>This study</MenuLabel>
                 <MenuItem icon={<FileSpreadsheet size={13} />} onSelect={exportStudyCsv}>
                   Data as CSV
+                </MenuItem>
+                <MenuItem
+                  icon={<FileText size={13} />}
+                  onSelect={() => useUi.getState().setReportOpen(true)}
+                >
+                  PDF report…
                 </MenuItem>
                 <MenuItem icon={<FileJson size={13} />} onSelect={exportStudyJson}>
                   Study as JSON (with charts)
