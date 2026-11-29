@@ -18,12 +18,27 @@ import {
   symbolTimes,
 } from 'd3';
 import type { ChartSpec, Study } from '@/model/types';
-import { clean, mean, median, quantile, sd, sem, tQuantile } from '@/stats';
+import {
+  clean,
+  linearRegression,
+  mean,
+  median,
+  quantile,
+  sd,
+  sem,
+  tQuantile,
+  tukeyFences,
+} from '@/stats';
 import { axisLabel, chartData, chartStats, levels, varById, type Datum } from './chartData';
 import { paletteColors, SYMBOLS, themeColors } from './palettes';
 
 export const FONT_FAMILY =
   '"Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif';
+const FONTS = {
+  sans: FONT_FAMILY,
+  serif: 'Georgia, "Times New Roman", Times, serif',
+  mono: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+};
 const NS = 'http://www.w3.org/2000/svg';
 const ASPECTS: Record<string, number> = { '4:3': 4 / 3, '16:9': 16 / 9, '1:1': 1, '3:2': 3 / 2 };
 
@@ -67,6 +82,9 @@ function el<K extends keyof SVGElementTagNameMap>(
 const COUNT_TICKS = { ticks: 6, tickFormat: (d: number) => (Number.isInteger(d) ? String(d) : '') };
 
 const textWidth = (s: string, fs: number) => s.length * fs * 0.56;
+
+/** Compact value label: 4 significant digits, no trailing zeros. */
+const fmtShort = (x: number) => String(Number(x.toPrecision(4)));
 
 function errorHalfWidth(vals: number[], kind: ChartSpec['errorBar']): number {
   const n = vals.length;
@@ -123,8 +141,11 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
     st.theme === 'auto' ? (opts.appDark && bgOverride === 'theme' ? 'dark' : 'light') : st.theme;
   const c = themeColors(theme);
   const pal = paletteColors(st.palette, theme);
-  const primary = pal[0];
+  const primary = /^#[0-9a-f]{6}$/i.test(st.customColor) ? st.customColor : pal[0];
   const fs = st.fontSize;
+  const ff = FONTS[st.fontFamily] ?? FONT_FAMILY;
+  const lw = st.lineWidth;
+  const outline = st.pointOutline;
   const bgMode = bgOverride;
   const bg =
     bgMode === 'transparent' || (bgMode === 'theme' && theme === 'transparent')
@@ -138,10 +159,10 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
     width: W,
     height: H,
     viewBox: `0 0 ${W} ${H}`,
-    'font-family': FONT_FAMILY,
+    'font-family': ff,
     role: 'img',
   });
-  root.setAttribute('style', `font-family:${FONT_FAMILY};font-variant-numeric:tabular-nums`);
+  root.setAttribute('style', `font-family:${ff};font-variant-numeric:tabular-nums`);
   if (bg) root.append(el('rect', { width: W, height: H, fill: bg }));
 
   const data = chartData(study, spec);
@@ -161,12 +182,16 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
   // ---------- Header: title + stats ----------
   let y0 = pad;
   const title = st.title.trim();
+  const centered = st.titleAlign === 'center';
+  const tx = centered ? W / 2 : pad;
+  const anchor = centered ? 'middle' : 'start';
   if (title) {
     root.append(
       el(
         'text',
         {
-          x: pad,
+          x: tx,
+          'text-anchor': anchor,
           y: y0 + fs * 1.3,
           fill: c.fg,
           'font-size': Math.round(fs * 1.34),
@@ -178,12 +203,23 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
     );
     y0 += fs * 1.34 + 10;
   }
+  if (st.subtitle.trim()) {
+    root.append(
+      el(
+        'text',
+        { x: tx, 'text-anchor': anchor, y: y0 + fs, fill: c.fg, 'font-size': fs, opacity: 0.8 },
+        st.subtitle.trim(),
+      ),
+    );
+    y0 += fs + 8;
+  }
   const stats = spec.showStats ? chartStats(study, spec) : null;
   if (stats) {
     const t = el(
       'text',
       {
-        x: pad,
+        x: tx,
+        'text-anchor': anchor,
         y: y0 + fs,
         fill: c.muted,
         'font-size': Math.round(fs * 0.95),
@@ -246,8 +282,10 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
     y0 += legendH;
   }
   const legendBottomH = showLegend && st.legend === 'bottom' ? legendH + 4 : 0;
+  const caption = st.caption.trim();
+  const captionH = caption ? fs + 10 : 0;
   const plotW = W - legendRightW;
-  const plotH = Math.max(80, H - y0 - legendBottomH - 6);
+  const plotH = Math.max(80, H - y0 - legendBottomH - captionH - 6);
 
   // ---------- Marks ----------
   const marks: Plot.Markish[] = [];
@@ -281,8 +319,9 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
               y: 'y',
               stroke: col,
               fill: col,
-              fillOpacity: 0.12,
-              strokeWidth: 1.5,
+              fillOpacity: st.ciOpacity,
+              strokeWidth: lw,
+              strokeDasharray: st.fitDashed ? '6 4' : undefined,
               ci: spec.ci ? 0.95 : 0,
             }),
           );
@@ -295,13 +334,43 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
           r,
           fill,
           fillOpacity: op,
-          symbol: gv ? 'g' : undefined,
-          stroke: bg ?? 'none',
-          strokeWidth: bg ? 0.75 : 0,
+          symbol: gv ? 'g' : st.marker,
+          stroke: outline ? (bg ?? 'none') : 'none',
+          strokeWidth: outline && bg ? 0.75 : 0,
           title: (d: Datum) =>
             `${d.label}${d.g ? ` · ${d.g}` : ''}\n${xLabel}: ${d.x instanceof Date ? d.x.toISOString().slice(0, 10) : d.x}\n${yLabel}: ${d.y}`,
         }),
       );
+      if (st.pointLabels !== 'none' && pts.length) {
+        let labelled = pts;
+        if (st.pointLabels === 'outliers') {
+          // |standardised residual| > 2 from the overall linear fit (or outside Tukey fences on y)
+          const reg = xNum
+            ? linearRegression(
+                pts.map((d) => d.x as number),
+                pts.map((d) => d.y),
+              )
+            : null;
+          if (reg && reg.s > 0) {
+            labelled = pts.filter((_, i) => Math.abs(reg.residuals[i] / reg.s) > 2);
+          } else {
+            const f = tukeyFences(pts.map((d) => d.y));
+            labelled = f ? pts.filter((d) => d.y! < f.lo || d.y! > f.hi) : [];
+          }
+        }
+        marks.push(
+          Plot.text(labelled, {
+            x: 'x',
+            y: 'y',
+            text: 'label',
+            dy: -(r + 6),
+            fontSize: Math.max(9, fs - 2),
+            fill: c.fg,
+            stroke: bg ?? 'none',
+            strokeWidth: bg ? 3 : 0,
+          }),
+        );
+      }
       const xs = pts.map((d) => d.x as number);
       const ys = pts.map((d) => d.y as number);
       xScale = {
@@ -345,19 +414,30 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
           y: 'y',
           z: gv ? 'g' : undefined,
           stroke: fill,
-          strokeWidth: 1.75,
+          strokeWidth: lw,
           curve: 'linear',
         }),
       );
+      if (st.dataLabels)
+        marks.push(
+          Plot.text(series, {
+            x: 'x',
+            y: 'y',
+            text: (d: { y: number }) => fmtShort(d.y),
+            dy: -(r + 7),
+            fontSize: Math.max(9, fs - 2),
+            fill: c.fg,
+          }),
+        );
       marks.push(
         Plot.dot(series, {
           x: 'x',
           y: 'y',
           r: Math.max(2, r - 1),
           fill,
-          symbol: gv ? 'g' : undefined,
-          stroke: bg ?? 'none',
-          strokeWidth: bg ? 0.75 : 0,
+          symbol: gv ? 'g' : st.marker,
+          stroke: outline ? (bg ?? 'none') : 'none',
+          strokeWidth: outline && bg ? 0.75 : 0,
           title: (d: { y: number; n: number }) => `mean ${d.y.toFixed(2)} (n = ${d.n})`,
         }),
       );
@@ -394,7 +474,22 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
         .map((d) => ({ ...d, x: xv ? (d.x as string) : 'All' }));
       if (!pts.length)
         empty = spec.type === 'bar' && !yv ? 'No categories to plot' : 'No values to plot';
-      const xLevels = xv ? levels(pts.map((d) => d.x)) : ['All'];
+      let xLevels = xv ? levels(pts.map((d) => d.x)) : ['All'];
+      if (st.categoryOrder !== 'alpha' && xv) {
+        const score = (x: string) => {
+          const v = pts.filter((d) => d.x === x);
+          return yv ? (mean(v.map((d) => d.y)) ?? 0) : v.length;
+        };
+        xLevels = [...xLevels].sort(
+          (a, b) => (st.categoryOrder === 'asc' ? 1 : -1) * (score(a) - score(b)),
+        );
+      }
+      const nPer = new Map(
+        xLevels.map((x) => [
+          x,
+          pts.filter((d) => d.x === x && (spec.type === 'bar' && !yv ? true : d.y !== null)).length,
+        ]),
+      );
       const sub: (string | null)[] = gv ? gKeys : [null];
       const k = sub.length;
       const slot = 0.78 / k;
@@ -428,7 +523,8 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
         Plot.dot(
           pts.filter((d) => d.y !== null),
           {
-            x: (d: Datum & { x: string }) => pos(d.x, d.g) + jitter(d.id) * spread,
+            x: (d: Datum & { x: string }) =>
+              pos(d.x, d.g) + jitter(d.id) * spread * (st.jitter / 0.55),
             y: 'y',
             r: Math.max(1.75, r - 1.25),
             fill: spec.type === 'box' ? (gv ? 'g' : primary) : c.fg,
@@ -460,6 +556,17 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
           }),
         );
         marks.push(Plot.ruleY([0], { stroke: c.rule }));
+        if (st.dataLabels)
+          marks.push(
+            Plot.text(bars, {
+              x: 'p',
+              y: (b: (typeof bars)[number]) => (yv ? b.hi : b.m),
+              text: (b: (typeof bars)[number]) => (yv ? fmtShort(b.m) : String(b.n)),
+              dy: -8,
+              fontSize: Math.max(9, fs - 1),
+              fill: c.fg,
+            }),
+          );
         if (yv) {
           const eb = bars.filter((b) => b.n > 1);
           marks.push(
@@ -614,7 +721,12 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
         label: xv ? xLabel : null,
         domain: [-0.5, xLevels.length - 0.5],
         ticks: xLevels.map((_, i) => i),
-        tickFormat: (i: number) => xLevels[i] ?? '',
+        tickFormat: (i: number) =>
+          xLevels[i] === undefined
+            ? ''
+            : st.showN
+              ? `${xLevels[i]}\nn = ${nPer.get(xLevels[i]) ?? 0}`
+              : xLevels[i],
       };
       categorical = true;
       break;
@@ -639,6 +751,19 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
         ),
       );
       marks.push(Plot.ruleY([0], { stroke: c.rule }));
+      if (st.dataLabels)
+        marks.push(
+          Plot.text(
+            pts,
+            Plot.binX({ y: 'count', text: 'count' }, {
+              x: 'v',
+              thresholds: spec.bins ?? 'sturges',
+              dy: -7,
+              fontSize: Math.max(9, fs - 2),
+              fill: c.fg,
+            } as Plot.BinXInputs<Plot.TextOptions>),
+          ),
+        );
       xScale = {
         label: st.xLabel.trim() || label,
         type: st.xLog ? 'log' : 'linear',
@@ -683,9 +808,9 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
           r,
           fill,
           fillOpacity: op,
-          symbol: gv ? 'g' : undefined,
-          stroke: bg ?? 'none',
-          strokeWidth: bg ? 0.75 : 0,
+          symbol: gv ? 'g' : st.marker,
+          stroke: outline ? (bg ?? 'none') : 'none',
+          strokeWidth: outline && bg ? 0.75 : 0,
           title: (d: { label: string; v: number }) => `${d.label}: ${d.v}`,
         }),
       );
@@ -694,7 +819,7 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
         { cond: b, v: mean(both.map((d) => d.y as number))! },
       ];
       if (both.length) {
-        marks.push(Plot.line(means, { x: 'cond', y: 'v', stroke: c.fg, strokeWidth: 2.25 }));
+        marks.push(Plot.line(means, { x: 'cond', y: 'v', stroke: c.fg, strokeWidth: lw + 0.5 }));
         marks.push(
           Plot.dot(means, { x: 'cond', y: 'v', r: r + 1.5, fill: c.fg, symbol: 'diamond' }),
         );
@@ -775,9 +900,20 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
           y: 'm',
           z: gv ? 'g' : undefined,
           stroke: meanColor,
-          strokeWidth: 2.5,
+          strokeWidth: lw + 0.75,
         }),
       );
+      if (st.dataLabels)
+        marks.push(
+          Plot.text(summary, {
+            x: 't',
+            y: 'hi',
+            text: (d: { m: number }) => fmtShort(d.m),
+            dy: -8,
+            fontSize: Math.max(9, fs - 2),
+            fill: c.fg,
+          }),
+        );
       marks.push(
         Plot.ruleX(
           summary.filter((d) => d.n > 1),
@@ -820,16 +956,69 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
   const xContinuous =
     !categorical && (xScale.type === 'linear' || xScale.type === 'log' || xScale.type === 'utc');
 
+  if (st.refLine !== null && Number.isFinite(st.refLine) && !empty) {
+    const v = st.refLine;
+    const label = st.refLabel.trim();
+    if (st.refAxis === 'x' && !categorical) {
+      marks.push(
+        Plot.ruleX([v], {
+          stroke: c.fg,
+          strokeOpacity: 0.65,
+          strokeDasharray: '5 4',
+          strokeWidth: 1.25,
+        }),
+      );
+      if (label)
+        marks.push(
+          Plot.text([v], {
+            x: (d: number) => d,
+            frameAnchor: 'top',
+            text: () => label,
+            dx: 4,
+            dy: 4,
+            textAnchor: 'start',
+            fill: c.fg,
+            stroke: bg ?? c.bg,
+            strokeWidth: 3,
+            fontSize: Math.max(9, fs - 1),
+          }),
+        );
+    } else {
+      marks.push(
+        Plot.ruleY([v], {
+          stroke: c.fg,
+          strokeOpacity: 0.65,
+          strokeDasharray: '5 4',
+          strokeWidth: 1.25,
+        }),
+      );
+      if (label)
+        marks.push(
+          Plot.text([v], {
+            y: (d: number) => d,
+            frameAnchor: 'right',
+            text: () => label,
+            dy: -7,
+            textAnchor: 'end',
+            fill: c.fg,
+            stroke: bg ?? c.bg,
+            strokeWidth: 3,
+            fontSize: Math.max(9, fs - 1),
+          }),
+        );
+    }
+  }
+
   const plot = Plot.plot({
     ...opt,
     width: plotW,
     height: plotH,
     marginTop: 14,
     marginRight: 20,
-    marginBottom: 46,
+    marginBottom: categorical && st.showN ? 58 : 46,
     marginLeft: 60,
     style: {
-      fontFamily: FONT_FAMILY,
+      fontFamily: ff,
       fontSize: `${fs}px`,
       color: c.muted,
       background: 'transparent',
@@ -837,10 +1026,10 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
     },
     x: {
       ...xScale,
-      grid: st.grid && xContinuous,
+      grid: st.grid && st.gridX && xContinuous,
       labelAnchor: 'center',
       labelArrow: 'none',
-      labelOffset: 38,
+      labelOffset: categorical && st.showN ? 50 : 38,
       ...(xScale.axis === null ? {} : { tickSize: 0, tickPadding: 8 }),
     } as Plot.ScaleOptions,
     y: {
@@ -855,8 +1044,12 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
     color: gv ? colorScale : undefined,
     symbol: gv ? symbolScale : undefined,
     marks: [
-      Plot.frame({ anchor: 'bottom', stroke: c.rule }),
-      Plot.frame({ anchor: 'left', stroke: c.rule }),
+      ...(st.frame
+        ? [
+            Plot.frame({ anchor: 'bottom', stroke: c.rule }),
+            Plot.frame({ anchor: 'left', stroke: c.rule }),
+          ]
+        : []),
       ...marks,
     ],
   }) as unknown as SVGSVGElement;
@@ -872,7 +1065,22 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
 
   if (showLegend && st.legend === 'right') drawLegend(plotW + 4, y0 + 14, true);
   if (showLegend && st.legend === 'bottom') {
-    drawLegend(60, H - legendH - 2, false);
+    drawLegend(60, H - legendH - captionH - 2, false);
+  }
+  if (caption) {
+    root.append(
+      el(
+        'text',
+        {
+          x: centered ? W / 2 : pad,
+          'text-anchor': anchor,
+          y: H - 8,
+          fill: c.muted,
+          'font-size': Math.round(fs * 0.85),
+        },
+        caption,
+      ),
+    );
   }
 
   if (empty) {

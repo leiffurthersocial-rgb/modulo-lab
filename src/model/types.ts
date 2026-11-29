@@ -52,7 +52,9 @@ export type ChartType =
   /** Repeated measures: one line per subject across `series` (time points). */
   | 'trajectory';
 
-export type PaletteId = 'okabe' | 'tol' | 'modulo' | 'mono';
+export type PaletteId =
+  'okabe' | 'tol' | 'tolMuted' | 'viridis' | 'modulo' | 'pastel' | 'bold' | 'mono';
+export type MarkerShape = 'circle' | 'square' | 'triangle' | 'diamond';
 /** auto = follow the app theme on screen; exports default to light on white. */
 export type ChartTheme = 'auto' | 'light' | 'dark' | 'transparent';
 export type LegendPosition = 'top' | 'right' | 'bottom' | 'none';
@@ -78,6 +80,35 @@ export interface ChartStyle {
   theme: ChartTheme;
   aspect: AspectRatio;
   width: number; // export width in CSS px
+  // ---- extended design options (added in schema 1; defaults merged on load) ----
+  fontFamily: 'sans' | 'serif' | 'mono';
+  titleAlign: 'left' | 'center';
+  subtitle: string;
+  /** Footnote / source line under the chart. */
+  caption: string;
+  /** Vertical gridlines on continuous x axes (horizontal ones follow `grid`). */
+  gridX: boolean;
+  /** Axis lines (bottom + left). */
+  frame: boolean;
+  marker: MarkerShape;
+  pointOutline: boolean;
+  lineWidth: number;
+  fitDashed: boolean;
+  ciOpacity: number;
+  /** Override the first palette colour for single-series charts ('' = palette). */
+  customColor: string;
+  /** Value labels on bars / means / histogram bins. */
+  dataLabels: boolean;
+  categoryOrder: 'alpha' | 'asc' | 'desc';
+  /** Show "n = …" under category labels. */
+  showN: boolean;
+  refLine: number | null;
+  refLabel: string;
+  refAxis: 'x' | 'y';
+  /** Label points with subject IDs (scatter). */
+  pointLabels: 'none' | 'outliers' | 'all';
+  /** Horizontal jitter for individual points in bar/box/violin (0–1). */
+  jitter: number;
 }
 
 export interface ChartSpec {

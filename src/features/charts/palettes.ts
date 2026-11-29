@@ -31,10 +31,44 @@ export const PALETTES: PaletteDef[] = [
     colors: ['#4477AA', '#EE6677', '#228833', '#CCBB44', '#66CCEE', '#AA3377', '#BBBBBB'],
   },
   {
+    id: 'tolMuted',
+    name: 'Tol muted',
+    note: 'Colour-blind safe, many groups',
+    colors: [
+      '#332288',
+      '#88CCEE',
+      '#44AA99',
+      '#117733',
+      '#999933',
+      '#DDCC77',
+      '#CC6677',
+      '#882255',
+      '#AA4499',
+    ],
+  },
+  {
+    id: 'viridis',
+    name: 'Viridis',
+    note: 'Perceptually ordered, colour-blind safe',
+    colors: ['#440154', '#414487', '#2A788E', '#22A884', '#7AD151', '#FDE725'],
+  },
+  {
     id: 'modulo',
     name: 'Modulo',
     note: 'Muted, accent-led',
     colors: ['#3d5fc4', '#c0793a', '#4e9a7c', '#a95d8f', '#7a8aa3', '#b5a04a', '#5a5852'],
+  },
+  {
+    id: 'pastel',
+    name: 'Pastel',
+    note: 'Soft, for slides',
+    colors: ['#7aa6c2', '#e5a88f', '#9cc5a1', '#c7a3cf', '#e8cf8a', '#a7b5c4'],
+  },
+  {
+    id: 'bold',
+    name: 'Bold',
+    note: 'High contrast, for print',
+    colors: ['#1f5fbf', '#d62d20', '#1b9e3a', '#7b3fbf', '#f39c12', '#111111'],
   },
   {
     id: 'mono',
@@ -55,6 +89,12 @@ export function paletteColors(id: PaletteId, theme: Exclude<ChartTheme, 'auto'>)
     '#3d5fc4': '#7d95e6',
     '#5a5852': '#b3aea5',
     '#AA3377': '#cc5c9c',
+    '#440154': '#8e6bbf',
+    '#414487': '#7c86cf',
+    '#332288': '#7a6fd6',
+    '#882255': '#c75b8c',
+    '#111111': '#e5e3df',
+    '#1f5fbf': '#5f95e6',
   };
   if (id === 'mono') return ['#ecebe8', '#b3aea5', '#8a857d', '#d4d0c9', '#6e6a63'];
   return p.colors.map((c) => DARK_SWAP[c] ?? c);

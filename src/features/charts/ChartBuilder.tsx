@@ -204,7 +204,7 @@ function SeriesChip({
         ? chosen.map((v) => v.name).join(', ')
         : `${chosen[0].name} → ${chosen[chosen.length - 1].name} (${chosen.length})`;
   return (
-    <Chip label="Time points" value={label} testId="chip-series">
+    <Chip label="Times" value={label} testId="chip-series">
       <MenuLabel>Same measurement at each time, in column order</MenuLabel>
       {nums.map((v) => (
         <MenuCheckboxItem
