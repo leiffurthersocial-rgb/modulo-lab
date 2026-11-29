@@ -14,7 +14,7 @@ import {
 import { appendSubjects, deleteSubjects, duplicateSubjects, moveVariable, setCellsRaw, updateVariable, type RawEdit } from '@/model/ops';
 import { SUBJECT_COLUMN, type Study, type Subject } from '@/model/types';
 import { displayValue, isInvalid, numeric } from '@/model/values';
-import { describe, tukeyFences } from '@/stats/descriptive';
+import { tukeyFences } from '@/stats/descriptive';
 import { useApp } from '@/store/useApp';
 import { useUi } from '@/store/useUi';
 import { MOD } from '@/ui/icons';
@@ -39,6 +39,15 @@ interface EditState {
   mode: 'replace' | 'edit';
 }
 type Move = 'down' | 'up' | 'left' | 'right' | 'tab' | 'shiftTab' | 'none';
+
+/** Stable function identity that always calls the latest closure (keeps memoised rows from re-rendering). */
+function useEvent<A extends unknown[], R>(fn: (...args: A) => R): (...args: A) => R {
+  const ref = useRef(fn);
+  useLayoutEffect(() => {
+    ref.current = fn;
+  });
+  return useCallback((...args: A) => ref.current(...args), []);
+}
 
 function useRowOrder(study: Study) {
   const sort = useApp((s) => s.sort);
@@ -67,7 +76,8 @@ export function DataGrid() {
   const showToast = useApp((s) => s.showToast);
   const gridFocus = useUi((s) => s.gridFocus);
 
-  const cols = useMemo(() => gridColumns(study), [study]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const cols = useMemo(() => gridColumns(study), [study.variables]);
   const order = useRowOrder(study);
   const byId = useMemo(() => new Map(study.subjects.map((s) => [s.id, s])), [study.subjects]);
   const rows = useMemo(() => order.map((id) => byId.get(id)).filter((s): s is Subject => !!s), [order, byId]);
@@ -479,14 +489,39 @@ export function DataGrid() {
   const varIndex = (id: string) => study.variables.findIndex((v) => v.id === id);
 
   // ---------- Derived per-column info ----------
+  const fencesRef = useRef(new Map<string, { lo: number; hi: number }>());
+  const fenceCache = useRef(new Map<string, { key: string; f: { lo: number; hi: number } | null }>());
   const fences = useMemo(() => {
     const m = new Map<string, { lo: number; hi: number }>();
     for (const c of cols) {
       if (c.type !== 'number') continue;
-      const f = tukeyFences(study.subjects.map((s) => numeric(s.values[c.id])));
-      if (f) m.set(c.id, f);
+      // Cheap fingerprint so only edited columns are re-sorted
+      let n = 0;
+      let sum = 0;
+      let sq = 0;
+      const vals: (number | null)[] = new Array(study.subjects.length);
+      study.subjects.forEach((s, i) => {
+        const v = numeric(s.values[c.id]);
+        vals[i] = v;
+        if (v !== null) {
+          n++;
+          sum += v;
+          sq += v * v * (1 + (i % 7));
+        }
+      });
+      const key = `${n}|${sum}|${sq}`;
+      let hit = fenceCache.current.get(c.id);
+      if (!hit || hit.key !== key) {
+        hit = { key, f: tukeyFences(vals) };
+        fenceCache.current.set(c.id, hit);
+      }
+      if (hit.f) m.set(c.id, hit.f);
     }
-    return m;
+    // Reuse the previous Map when nothing changed so rows don't re-render on every edit
+    const prev = fencesRef.current;
+    const same = prev.size === m.size && [...m].every(([k, v]) => prev.get(k)?.lo === v.lo && prev.get(k)?.hi === v.hi);
+    if (!same) fencesRef.current = m;
+    return fencesRef.current;
   }, [cols, study.subjects]);
 
   const levels = useMemo(() => {
@@ -497,6 +532,12 @@ export function DataGrid() {
     }
     return m;
   }, [cols, study.subjects]);
+
+  const stableCellDown = useEvent(onCellDown);
+  const stableCellDouble = useEvent(onCellDouble);
+  const stableSelectRow = useEvent(selectRow);
+  const stableDelete = useEvent((ids: string[]) => deleteRows(ids));
+  const stableDuplicate = useEvent((ids: string[]) => duplicateRows(ids));
 
   // Re-measure when switching studies
   useLayoutEffect(() => {
@@ -619,12 +660,12 @@ export function DataGrid() {
                   activeC={active.r === r ? active.c : -1}
                   editor={active.r === r ? editor : null}
                   fences={fences}
-                  onCellDown={onCellDown}
+                  onCellDown={stableCellDown}
                   onCellEnter={onCellEnter}
-                  onCellDouble={onCellDouble}
-                  onGutterDown={selectRow}
-                  onDelete={deleteRows}
-                  onDuplicate={duplicateRows}
+                  onCellDouble={stableCellDouble}
+                  onGutterDown={stableSelectRow}
+                  onDelete={stableDelete}
+                  onDuplicate={stableDuplicate}
                 />
               );
             })}
@@ -854,10 +895,21 @@ function GridFooter({ rows, cols, template }: { rows: Subject[]; cols: GridColum
         if (col.type === 'subject') return `n ${rows.length}`;
         const vals = rows.map((s) => s.values[col.id] ?? null);
         if (col.type === 'number') {
-          const d = describe(vals.map(numeric));
-          if (!d.n) return 'n 0';
+          // single pass (Welford): n, mean, sample SD
+          let n = 0;
+          let m = 0;
+          let m2 = 0;
+          for (const raw of vals) {
+            const x = numeric(raw);
+            if (x === null) continue;
+            n++;
+            const d = x - m;
+            m += d / n;
+            m2 += d * (x - m);
+          }
+          if (!n) return 'n 0';
           const f = (x: number) => String(Number(x.toPrecision(4)));
-          return `n ${d.n} · ${f(d.mean!)}${d.sd !== null ? ` ± ${f(d.sd)}` : ''}`;
+          return `n ${n} · ${f(m)}${n > 1 ? ` ± ${f(Math.sqrt(m2 / (n - 1)))}` : ''}`;
         }
         const present = vals.filter((v) => v !== null && v !== '');
         if (col.type === 'category') return `n ${present.length} · ${new Set(present.map(String)).size} levels`;
