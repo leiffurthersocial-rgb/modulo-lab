@@ -6,3 +6,4 @@ export * from './regression';
 export * from './tests';
 export * from './normality';
 export * from './interpret';
+export * from './more';
