@@ -17,6 +17,11 @@ export interface Variable {
   hidden?: boolean;
   /** Column width in px (UI preference persisted with the study). */
   width?: number;
+  /**
+   * Calculated column: an expression over other variables (see model/formula.ts). Values are
+   * recomputed on every change and cannot be edited by hand.
+   */
+  formula?: string;
 }
 
 /**

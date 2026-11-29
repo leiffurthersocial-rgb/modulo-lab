@@ -3,6 +3,7 @@
  * Structural sharing keeps snapshots cheap (unchanged subjects are reused by reference).
  */
 import { nextSubjectLabel, uid } from './ids';
+import { renameInFormula } from './formula';
 import { convertValue, parseInput } from './values';
 import { SUBJECT_COLUMN, type ChartSpec, type Study, type Subject, type Variable } from './types';
 
@@ -16,7 +17,8 @@ export interface RawEdit {
 
 export function setCellsRaw(study: Study, edits: RawEdit[]): Study {
   if (!edits.length) return study;
-  const types = new Map(study.variables.map((v) => [v.id, v.type]));
+  // Calculated columns are read-only
+  const types = new Map(study.variables.filter((v) => !v.formula).map((v) => [v.id, v.type]));
   const bySubject = new Map<string, RawEdit[]>();
   for (const e of edits) {
     if (e.col !== SUBJECT_COLUMN && !types.has(e.col)) continue;
@@ -55,7 +57,7 @@ export function appendSubjects(
   rows: Record<string, string>[],
 ): { study: Study; ids: string[] } {
   if (!rows.length) return { study, ids: [] };
-  const types = new Map(study.variables.map((v) => [v.id, v.type]));
+  const types = new Map(study.variables.filter((v) => !v.formula).map((v) => [v.id, v.type]));
   const added: Subject[] = [];
   for (const row of rows) {
     const values: Subject['values'] = {};
@@ -123,10 +125,18 @@ export function updateVariable(
       return { ...s, values: { ...s.values, [id]: convertValue(v, patch.type!) } };
     });
   }
+  if (next.formula === '') delete next.formula;
+  const renamed = patch.name !== undefined && patch.name !== old.name;
   return touch({
     ...study,
     subjects,
-    variables: study.variables.map((v) => (v.id === id ? next : v)),
+    variables: study.variables.map((v) =>
+      v.id === id
+        ? next
+        : renamed && v.formula
+          ? { ...v, formula: renameInFormula(v.formula, old.name, next.name) }
+          : v,
+    ),
   });
 }
 

@@ -8,6 +8,7 @@
  */
 import { newChart, newStudy, newVariable } from './defaults';
 import { uid } from './ids';
+import { recomputeFormulas } from './formula';
 import { exampleStudy } from './seed';
 import type { CellValue, ChartSpec, Study, Variable } from './types';
 
@@ -84,7 +85,10 @@ function assemble(
   const s = newStudy(name);
   s.description = description;
   const vars: Record<string, Variable> = {};
-  for (const [key, d] of Object.entries(defs)) vars[key] = newVariable(d.name, d.type, d.unit);
+  for (const [key, d] of Object.entries(defs)) {
+    vars[key] = newVariable(d.name, d.type, d.unit);
+    if (d.formula) vars[key].formula = d.formula;
+  }
   s.variables = Object.values(vars);
   s.subjects = rows.map((r) => {
     const values: Record<string, CellValue> = {};
@@ -94,7 +98,7 @@ function assemble(
     return { id: uid('r_'), label: r.label, values };
   });
   s.charts = o.charts ? charts(vars).map((c) => newChart(c)) : [];
-  return s;
+  return recomputeFormulas(s);
 }
 
 // ---------- Real data: Olympic 100 m winners ----------
@@ -275,6 +279,12 @@ function sprintTraining(o: SampleOptions): Study {
       t30: { name: '30 m sprint', type: 'number', unit: 's' },
       pre: { name: '100 m pre', type: 'number', unit: 's' },
       post: { name: '100 m post', type: 'number', unit: 's' },
+      change: {
+        name: '100 m change',
+        type: 'number',
+        unit: 's',
+        formula: '[100 m post] - [100 m pre]',
+      },
       date: { name: 'Baseline test', type: 'date' },
     },
     rows,
@@ -426,7 +436,12 @@ function powerlifting(o: SampleOptions): Study {
       squat: { name: 'Squat', type: 'number', unit: 'kg' },
       bench: { name: 'Bench press', type: 'number', unit: 'kg' },
       dead: { name: 'Deadlift', type: 'number', unit: 'kg' },
-      total: { name: 'Total', type: 'number', unit: 'kg' },
+      total: {
+        name: 'Total',
+        type: 'number',
+        unit: 'kg',
+        formula: '[Squat] + [Bench press] + [Deadlift]',
+      },
     },
     rows,
     (v) => [
@@ -504,6 +519,7 @@ function kneeRehab(o: SampleOptions): Study {
       w8: { name: 'Week 8', type: 'number', unit: '%' },
       w12: { name: 'Week 12', type: 'number', unit: '%' },
       w24: { name: 'Week 24', type: 'number', unit: '%' },
+      gain: { name: 'Gain week 0→24', type: 'number', unit: '%', formula: '[Week 24] - [Week 0]' },
       hop: { name: 'Hop test week 24', type: 'number', unit: '%' },
       surgery: { name: 'Surgery date', type: 'date' },
     },
@@ -579,7 +595,7 @@ export const SAMPLES: SampleInfo[] = [
       '32 sprinters: 100 m and 30 m times, jump height, resisted-sprint training vs control.',
     kind: 'simulated',
     subjects: 32,
-    variables: 9,
+    variables: 10,
     sizes: [16, 32, 64, 120],
     defaultSeed: 100,
     missingNote: 'About 1 in 8 athletes dropped out before the post-test.',
@@ -593,7 +609,7 @@ export const SAMPLES: SampleInfo[] = [
       'ACL patients measured at 5 time points over 24 weeks, standard vs accelerated rehab.',
     kind: 'simulated',
     subjects: 40,
-    variables: 10,
+    variables: 11,
     sizes: [12, 40, 100, 300],
     defaultSeed: 40,
     missingNote: 'Some patients lost to follow-up; later visits are then missing.',

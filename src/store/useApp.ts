@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { newStudy } from '@/model/defaults';
+import { recomputeFormulas } from '@/model/formula';
 import { buildSample, type SampleOptions } from '@/model/samples';
 import { toMeta, type Study, type StudyMeta } from '@/model/types';
 import { repository } from '@/persistence';
@@ -200,8 +201,10 @@ export const useApp = create<AppState>((set, get) => {
     commit(fn, opts = {}) {
       const cur = get().study;
       if (!cur) return;
-      const next = fn(cur);
-      if (next === cur) return;
+      // Calculated columns are kept up to date on every change (and are part of the undo snapshot)
+      const changed = fn(cur);
+      if (changed === cur) return;
+      const next = recomputeFormulas(changed);
       const undoable = opts.undoable !== false;
       set((st) => ({
         study: next,

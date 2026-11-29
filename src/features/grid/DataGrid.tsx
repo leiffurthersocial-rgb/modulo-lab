@@ -300,11 +300,18 @@ export function DataGrid() {
       const { r, c } = active;
       const col = cols[c]?.id;
       if (!col) return;
+      const v = cols[c].variable;
+      if (v?.formula !== undefined) {
+        showToast({
+          message: `“${v.name}” is calculated: edit its formula from the column header`,
+        });
+        return;
+      }
       const cur = r < rows.length ? displayValue(cellOf(rows[r], col)) : '';
       setAnchor(active);
       setEdit({ mode, draft: draft ?? cur });
     },
-    [active, cols, rows],
+    [active, cols, rows, showToast],
   );
 
   // ---------- Bulk operations ----------
@@ -952,6 +959,7 @@ const GridRow = memo(function GridRow({
               'relative flex min-w-0 items-center border-b border-r border-line px-2.5',
               right ? 'justify-end tnum' : 'justify-start',
               type === 'date' && 'tnum',
+              col.variable?.formula !== undefined && 'text-fg-2',
               c === 0 && 'sticky left-12 z-10 font-medium',
               c === 0
                 ? selected

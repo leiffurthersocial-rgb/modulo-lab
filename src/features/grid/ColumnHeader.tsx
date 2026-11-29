@@ -9,12 +9,16 @@ import {
   Filter,
   Pencil,
   Shapes,
+  Snowflake,
+  SquareFunction,
   Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
 import { deleteVariable, moveVariable, updateVariable } from '@/model/ops';
 import { SUBJECT_COLUMN, type VariableType } from '@/model/types';
+import { compile, formulaErrors } from '@/model/formula';
 import { useApp } from '@/store/useApp';
+import { FormulaField } from './FormulaField';
 import { useCoarsePointer } from '@/ui/device';
 import { Button, Input, Label } from '@/ui/controls';
 import { TYPE_LABEL, TypeIcon } from '@/ui/icons';
@@ -65,7 +69,13 @@ export function ColumnHeader({
   const setFilter = useApp((s) => s.setFilter);
   const showToast = useApp((s) => s.showToast);
   const undo = useApp((s) => s.undo);
-  const [pop, setPop] = useState<null | 'edit' | 'filter'>(null);
+  const [pop, setPop] = useState<null | 'edit' | 'filter' | 'formula'>(null);
+  const [formula, setFormula] = useState('');
+  const [fType, setFType] = useState<VariableType>('number');
+  const study = useApp((s) => s.study);
+  const formulaError = useApp((s) =>
+    col.variable?.formula !== undefined && s.study ? formulaErrors(s.study).get(col.id) : undefined,
+  );
   const [name, setName] = useState('');
   const [unit, setUnit] = useState('');
   const [q, setQ] = useState('');
@@ -81,6 +91,12 @@ export function ColumnHeader({
     setName(v.name);
     setUnit(v.unit ?? '');
     setPop('edit');
+  };
+  const openFormula = () => {
+    if (!v) return;
+    setFormula(v.formula ?? '');
+    setFType(v.type);
+    setPop('formula');
   };
   const openFilter = () => {
     setQ(filter);
@@ -125,12 +141,26 @@ export function ColumnHeader({
                 onDoubleClick={openEdit}
                 title={
                   v
-                    ? `${v.name}${v.unit ? ` (${v.unit})` : ''} · ${TYPE_LABEL[v.type]}`
+                    ? `${v.name}${v.unit ? ` (${v.unit})` : ''} · ${v.formula !== undefined ? `= ${v.formula}` : TYPE_LABEL[v.type]}`
                     : 'Subject ID'
                 }
               >
-                <span className="shrink-0 text-fg-3">
-                  <TypeIcon type={col.type} size={12} />
+                <span
+                  className={clsx(
+                    'shrink-0',
+                    formulaError
+                      ? 'text-danger'
+                      : v?.formula !== undefined
+                        ? 'text-accent'
+                        : 'text-fg-3',
+                  )}
+                  title={v?.formula !== undefined ? (formulaError ?? `= ${v.formula}`) : undefined}
+                >
+                  {v?.formula !== undefined ? (
+                    <SquareFunction size={12} aria-label="Calculated column" />
+                  ) : (
+                    <TypeIcon type={col.type} size={12} />
+                  )}
                 </span>
                 <span className="truncate text-fg">{v ? v.name : 'Subject'}</span>
                 {v?.unit && <span className="shrink-0 font-normal text-fg-3">{v.unit}</span>}
@@ -155,7 +185,26 @@ export function ColumnHeader({
                   Rename / unit…
                 </MenuItem>
               )}
-              {v && (
+              {v && v.formula !== undefined && (
+                <>
+                  <MenuItem icon={<SquareFunction size={13} />} onSelect={openFormula}>
+                    Edit formula…
+                  </MenuItem>
+                  <MenuItem
+                    icon={<Snowflake size={13} />}
+                    onSelect={() => {
+                      commit((s) => updateVariable(s, v.id, { formula: '' }));
+                      showToast({
+                        message: `“${v.name}” is now plain values`,
+                        action: { label: 'Undo', run: undo },
+                      });
+                    }}
+                  >
+                    Convert to plain values
+                  </MenuItem>
+                </>
+              )}
+              {v && v.formula === undefined && (
                 <MenuSub>
                   <MenuSubTrigger icon={<Shapes size={13} />}>Type</MenuSubTrigger>
                   <MenuSubContent>
@@ -250,7 +299,11 @@ export function ColumnHeader({
           />
         </div>
       </PopoverAnchor>
-      <PopoverContent align="start" className="w-72" onCloseAutoFocus={(e) => e.preventDefault()}>
+      <PopoverContent
+        align="start"
+        className={pop === 'formula' ? 'w-[360px]' : 'w-72'}
+        onCloseAutoFocus={(e) => e.preventDefault()}
+      >
         {pop === 'edit' && v && (
           <form
             className="space-y-3"
@@ -282,6 +335,36 @@ export function ColumnHeader({
             <div className="flex justify-end">
               <Button type="submit" variant="primary" size="sm">
                 Save
+              </Button>
+            </div>
+          </form>
+        )}
+        {pop === 'formula' && v && study && (
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              commit((s) => updateVariable(s, v.id, { formula: formula.trim(), type: fType }));
+              setPop(null);
+            }}
+          >
+            <FormulaField
+              study={study}
+              value={formula}
+              onChange={setFormula}
+              resultType={fType}
+              onResultType={setFType}
+              excludeId={v.id}
+              autoFocus
+            />
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                disabled={!compile(formula, study.variables).ok}
+              >
+                Save formula
               </Button>
             </div>
           </form>
