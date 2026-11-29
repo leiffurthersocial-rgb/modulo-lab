@@ -1,8 +1,9 @@
-import { ArrowDown, ArrowUp, Eye, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Eye, FilePlus2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { renameStudy, updateVariable } from '@/model/ops';
 import { SUBJECT_COLUMN } from '@/model/types';
 import { useApp } from '@/store/useApp';
+import { useUi } from '@/store/useUi';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from '@/ui/overlays';
 
 function Chip({
@@ -90,6 +91,14 @@ export function GridToolbar() {
             <span className="font-mono text-2xs">{q}</span>
           </Chip>
         ))}
+        <button
+          type="button"
+          onClick={() => useUi.getState().setSubjectForm({ mode: 'new' })}
+          className="inline-flex h-6 items-center gap-1 rounded border border-line px-2 text-xs text-fg-2 hover:border-line-strong hover:text-fg touch:h-8"
+          data-testid="add-subject-form"
+        >
+          <FilePlus2 size={12} /> Add subject
+        </button>
         {hidden.length > 0 && (
           <Menu>
             <MenuTrigger asChild>

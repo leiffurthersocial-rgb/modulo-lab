@@ -1,6 +1,6 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
 import clsx from 'clsx';
-import { Copy, MoreHorizontal, Trash2 } from 'lucide-react';
+import { Copy, FileEdit, MoreHorizontal, Trash2 } from 'lucide-react';
 import {
   memo,
   useCallback,
@@ -920,6 +920,12 @@ const GridRow = memo(function GridRow({
               </button>
             </MenuTrigger>
             <MenuContent align="start">
+              <MenuItem
+                icon={<FileEdit size={13} />}
+                onSelect={() => useUi.getState().setSubjectForm({ mode: 'edit', id: subject.id })}
+              >
+                Edit in form…
+              </MenuItem>
               <MenuItem
                 icon={<Copy size={13} />}
                 shortcut={`${MOD}D`}

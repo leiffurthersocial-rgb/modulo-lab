@@ -155,7 +155,9 @@ test('calculated column from a formula', async ({ page }) => {
   await page.getByRole('button', { name: 'Add calculated column' }).click();
   // 13 complete pairs → n 13; S12 has no pre-test so its gain is missing
   await expect(page.getByTestId('grid-footer')).toContainText('n 13 · 6.538');
-  await expect(page.getByRole('columnheader', { name: /Gain/ }).getByLabel('Calculated column')).toBeVisible();
+  await expect(
+    page.getByRole('columnheader', { name: /Gain/ }).getByLabel('Calculated column'),
+  ).toBeVisible();
   // editing an input recomputes the formula
   await page.getByRole('gridcell', { name: '150', exact: true }).first().dblclick();
   await page.keyboard.press('ControlOrMeta+a');

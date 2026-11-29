@@ -153,6 +153,15 @@ export function CommandPalette() {
                   >
                     Enter data (focus grid)
                   </Item>
+                  <Item
+                    icon={<Plus size={14} />}
+                    onSelect={run(() => {
+                      app().setTab('data');
+                      ui().setSubjectForm({ mode: 'new' });
+                    }, true)}
+                  >
+                    Add subject (form)
+                  </Item>
                   <Item icon={<LineChart size={14} />} onSelect={run(() => createChart())}>
                     New chart
                   </Item>

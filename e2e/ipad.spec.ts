@@ -70,3 +70,34 @@ test('iPad: tap to select, tap again to edit, keyboard entry, paste, menus by ta
   await page.keyboard.press('ControlOrMeta+/');
   await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible();
 });
+
+test('iPad: add and edit a subject with the form', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(
+    () =>
+      new Promise((r) => {
+        const req = indexedDB.deleteDatabase('modulo-lab');
+        req.onsuccess = req.onerror = req.onblocked = () => r(null);
+      }),
+  );
+  await page.reload();
+  await page.getByTestId('start-example').tap();
+  await page.getByTestId('example-create').tap();
+  await page.getByTestId('add-subject-form').tap();
+  const form = page.getByTestId('subject-form');
+  await expect(form.getByLabel('Subject ID')).toHaveValue('S15');
+  await form.getByRole('button', { name: 'F', exact: true }).tap(); // category chip
+  await form.getByRole('button', { name: 'B', exact: true }).tap();
+  await form.getByLabel('Bodyweight').fill('70,5'); // decimal comma accepted
+  await form.getByLabel('Squat 1RM post').fill('95');
+  await page.getByTestId('form-save').tap();
+  await expect(page.getByTestId('row')).toHaveCount(15);
+  await expect(page.getByRole('gridcell', { name: '70.5' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Row 15 actions' }).tap();
+  await page.getByRole('menuitem', { name: 'Edit in form…' }).tap();
+  await expect(page.getByTestId('subject-form').getByLabel('Bodyweight')).toHaveValue('70.5');
+  await page.getByTestId('subject-form').getByLabel('Squat 1RM pre').fill('90');
+  await page.getByTestId('form-save').tap();
+  await expect(page.getByRole('gridcell', { name: '90', exact: true }).first()).toBeVisible();
+});
