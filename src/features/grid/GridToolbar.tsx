@@ -1,0 +1,111 @@
+import { ArrowDown, ArrowUp, Eye, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { renameStudy, updateVariable } from '@/model/ops';
+import { SUBJECT_COLUMN } from '@/model/types';
+import { useApp } from '@/store/useApp';
+import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from '@/ui/overlays';
+
+function Chip({ children, onRemove, label }: { children: React.ReactNode; onRemove: () => void; label: string }) {
+  return (
+    <span className="inline-flex h-6 items-center gap-1 rounded border border-line bg-surface pl-2 pr-0.5 text-xs text-fg-2">
+      {children}
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={label}
+        className="rounded p-0.5 text-fg-3 hover:bg-muted hover:text-fg"
+      >
+        <X size={12} />
+      </button>
+    </span>
+  );
+}
+
+export function StudyTitle() {
+  const study = useApp((s) => s.study)!;
+  const commit = useApp((s) => s.commit);
+  const [name, setName] = useState(study.name);
+  useEffect(() => setName(study.name), [study.name]);
+  return (
+    <input
+      aria-label="Study name"
+      value={name}
+      onChange={(e) => setName(e.target.value)}
+      onBlur={() => {
+        commit((s) => renameStudy(s, name));
+        if (!name.trim()) setName(study.name);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === 'Escape') {
+          if (e.key === 'Escape') setName(study.name);
+          (e.target as HTMLInputElement).blur();
+        }
+      }}
+      className="-ml-1.5 min-w-0 max-w-[28rem] flex-shrink truncate rounded bg-transparent px-1.5 py-0.5 text-md font-semibold text-fg outline-none hover:bg-muted focus:bg-muted"
+      style={{ width: `${Math.max(8, name.length + 2)}ch` }}
+    />
+  );
+}
+
+export function GridToolbar() {
+  const study = useApp((s) => s.study)!;
+  const sort = useApp((s) => s.sort);
+  const filters = useApp((s) => s.filters);
+  const setSort = useApp((s) => s.setSort);
+  const setFilter = useApp((s) => s.setFilter);
+  const commit = useApp((s) => s.commit);
+  const name = (id: string) =>
+    id === SUBJECT_COLUMN ? 'Subject' : (study.variables.find((v) => v.id === id)?.name ?? '?');
+  const hidden = study.variables.filter((v) => v.hidden);
+  const fEntries = Object.entries(filters);
+
+  return (
+    <div className="flex min-h-[44px] flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2">
+      <StudyTitle />
+      <span className="text-xs text-fg-3 tnum">
+        {study.subjects.length} subjects · {study.variables.length} variables
+      </span>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {sort && (
+          <Chip onRemove={() => setSort(null)} label="Clear sort">
+            {sort.dir === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />}
+            {name(sort.col)}
+          </Chip>
+        )}
+        {fEntries.map(([col, q]) => (
+          <Chip key={col} onRemove={() => setFilter(col, '')} label={`Clear filter on ${name(col)}`}>
+            <span className="text-fg">{name(col)}</span>
+            <span className="font-mono text-2xs">{q}</span>
+          </Chip>
+        ))}
+        {hidden.length > 0 && (
+          <Menu>
+            <MenuTrigger asChild>
+              <button
+                type="button"
+                className="inline-flex h-6 items-center gap-1 rounded border border-dashed border-line px-2 text-xs text-fg-2 hover:border-line-strong hover:text-fg"
+              >
+                <Eye size={12} /> {hidden.length} hidden
+              </button>
+            </MenuTrigger>
+            <MenuContent align="start">
+              <MenuLabel>Show column</MenuLabel>
+              {hidden.map((v) => (
+                <MenuItem key={v.id} onSelect={() => commit((s) => updateVariable(s, v.id, { hidden: false }))}>
+                  {v.name}
+                </MenuItem>
+              ))}
+              <MenuItem
+                onSelect={() =>
+                  commit((s) => hidden.reduce((acc, v) => updateVariable(acc, v.id, { hidden: false }), s))
+                }
+              >
+                Show all
+              </MenuItem>
+            </MenuContent>
+          </Menu>
+        )}
+      </div>
+    </div>
+  );
+}

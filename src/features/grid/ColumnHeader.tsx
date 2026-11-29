@@ -1,0 +1,272 @@
+import clsx from 'clsx';
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ChevronDown,
+  EyeOff,
+  Filter,
+  Pencil,
+  Shapes,
+  Trash2,
+} from 'lucide-react';
+import { useState } from 'react';
+import { deleteVariable, moveVariable, updateVariable } from '@/model/ops';
+import { SUBJECT_COLUMN, type VariableType } from '@/model/types';
+import { useApp } from '@/store/useApp';
+import { Button, Input, Label } from '@/ui/controls';
+import { TYPE_LABEL, TypeIcon } from '@/ui/icons';
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+  MenuSub,
+  MenuSubContent,
+  MenuSubTrigger,
+  MenuTrigger,
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+} from '@/ui/overlays';
+import type { GridColumn } from './view';
+
+const FILTER_HINT: Record<GridColumn['type'], string> = {
+  number: '>80, <=100, 80..100, empty',
+  date: '>2026-03-01, 2026-03-01..2026-03-31',
+  category: 'A   or   A, B   or   !A',
+  text: 'contains…   or   !excluded',
+  subject: 'contains…',
+};
+
+export function ColumnHeader({
+  col,
+  varIndex,
+  varCount,
+  onResizeStart,
+  onDragStart,
+  onDrop,
+}: {
+  col: GridColumn;
+  varIndex: number;
+  varCount: number;
+  onResizeStart: (e: React.PointerEvent) => void;
+  onDragStart: () => void;
+  onDrop: () => void;
+}) {
+  const commit = useApp((s) => s.commit);
+  const sort = useApp((s) => s.sort);
+  const setSort = useApp((s) => s.setSort);
+  const filter = useApp((s) => s.filters[col.id] ?? '');
+  const setFilter = useApp((s) => s.setFilter);
+  const showToast = useApp((s) => s.showToast);
+  const undo = useApp((s) => s.undo);
+  const [pop, setPop] = useState<null | 'edit' | 'filter'>(null);
+  const [name, setName] = useState('');
+  const [unit, setUnit] = useState('');
+  const [q, setQ] = useState('');
+  const [dragOver, setDragOver] = useState(false);
+
+  const v = col.variable;
+  const isSubject = col.id === SUBJECT_COLUMN;
+  const sorted = sort?.col === col.id ? sort.dir : null;
+
+  const openEdit = () => {
+    if (!v) return;
+    setName(v.name);
+    setUnit(v.unit ?? '');
+    setPop('edit');
+  };
+  const openFilter = () => {
+    setQ(filter);
+    setPop('filter');
+  };
+
+  return (
+    <Popover open={pop !== null} onOpenChange={(o) => !o && setPop(null)}>
+      <PopoverAnchor asChild>
+        <div
+          role="columnheader"
+          aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : 'none'}
+          className={clsx(
+            'group relative flex h-full min-w-0 items-stretch border-b border-r border-line bg-surface',
+            isSubject && 'sticky left-12 z-20',
+            dragOver && 'shadow-[inset_2px_0_0_var(--accent)]',
+          )}
+          draggable={!isSubject}
+          onDragStart={(e) => {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', col.id);
+            onDragStart();
+          }}
+          onDragOver={(e) => {
+            if (isSubject) return;
+            e.preventDefault();
+            setDragOver(true);
+          }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragOver(false);
+            onDrop();
+          }}
+        >
+          <Menu modal={false}>
+            <MenuTrigger asChild>
+              <button
+                type="button"
+                className="flex min-w-0 flex-1 items-center gap-1.5 px-2.5 text-left text-xs font-medium text-fg-2 outline-none hover:bg-muted hover:text-fg focus-visible:bg-muted data-[state=open]:bg-muted data-[state=open]:text-fg"
+                onDoubleClick={openEdit}
+                title={v ? `${v.name}${v.unit ? ` (${v.unit})` : ''} · ${TYPE_LABEL[v.type]}` : 'Subject ID'}
+              >
+                <span className="shrink-0 text-fg-3">
+                  <TypeIcon type={col.type} size={12} />
+                </span>
+                <span className="truncate text-fg">{v ? v.name : 'Subject'}</span>
+                {v?.unit && <span className="shrink-0 font-normal text-fg-3">{v.unit}</span>}
+                <span className="ml-auto flex shrink-0 items-center gap-0.5 text-fg-3">
+                  {filter && <Filter size={11} className="text-accent" aria-label="Filtered" />}
+                  {sorted === 'asc' && <ArrowUp size={12} className="text-accent" aria-label="Sorted ascending" />}
+                  {sorted === 'desc' && <ArrowDown size={12} className="text-accent" aria-label="Sorted descending" />}
+                  <ChevronDown size={12} className="opacity-0 transition-opacity group-hover:opacity-100" />
+                </span>
+              </button>
+            </MenuTrigger>
+            <MenuContent align="start" onCloseAutoFocus={(e) => pop && e.preventDefault()}>
+              {v && (
+                <MenuItem icon={<Pencil size={13} />} onSelect={openEdit}>
+                  Rename / unit…
+                </MenuItem>
+              )}
+              {v && (
+                <MenuSub>
+                  <MenuSubTrigger icon={<Shapes size={13} />}>Type</MenuSubTrigger>
+                  <MenuSubContent>
+                    <MenuRadioGroup
+                      value={v.type}
+                      onValueChange={(t) => commit((s) => updateVariable(s, v.id, { type: t as VariableType }))}
+                    >
+                      {(['number', 'category', 'text', 'date'] as VariableType[]).map((t) => (
+                        <MenuRadioItem key={t} value={t}>
+                          {TYPE_LABEL[t]}
+                        </MenuRadioItem>
+                      ))}
+                    </MenuRadioGroup>
+                  </MenuSubContent>
+                </MenuSub>
+              )}
+              {v && <MenuSeparator />}
+              <MenuItem icon={<ArrowUp size={13} />} onSelect={() => setSort({ col: col.id, dir: 'asc' })}>
+                Sort ascending
+              </MenuItem>
+              <MenuItem icon={<ArrowDown size={13} />} onSelect={() => setSort({ col: col.id, dir: 'desc' })}>
+                Sort descending
+              </MenuItem>
+              {sorted && <MenuItem onSelect={() => setSort(null)} className="pl-8">Clear sort</MenuItem>}
+              <MenuItem icon={<Filter size={13} />} onSelect={openFilter}>
+                {filter ? 'Edit filter…' : 'Filter…'}
+              </MenuItem>
+              {filter && (
+                <MenuItem className="pl-8" onSelect={() => setFilter(col.id, '')}>
+                  Clear filter
+                </MenuItem>
+              )}
+              {v && (
+                <>
+                  <MenuSeparator />
+                  <MenuItem
+                    icon={<ArrowLeft size={13} />}
+                    disabled={varIndex === 0}
+                    onSelect={() => commit((s) => moveVariable(s, v.id, varIndex - 1))}
+                  >
+                    Move left
+                  </MenuItem>
+                  <MenuItem
+                    icon={<ArrowRight size={13} />}
+                    disabled={varIndex === varCount - 1}
+                    onSelect={() => commit((s) => moveVariable(s, v.id, varIndex + 1))}
+                  >
+                    Move right
+                  </MenuItem>
+                  <MenuItem icon={<EyeOff size={13} />} onSelect={() => commit((s) => updateVariable(s, v.id, { hidden: true }))}>
+                    Hide
+                  </MenuItem>
+                  <MenuSeparator />
+                  <MenuItem
+                    danger
+                    icon={<Trash2 size={13} />}
+                    onSelect={() => {
+                      commit((s) => deleteVariable(s, v.id));
+                      showToast({ message: `Deleted “${v.name}”`, action: { label: 'Undo', run: undo } });
+                    }}
+                  >
+                    Delete variable
+                  </MenuItem>
+                </>
+              )}
+            </MenuContent>
+          </Menu>
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize column"
+            onPointerDown={onResizeStart}
+            className="absolute -right-1 top-0 z-10 h-full w-2 cursor-col-resize hover:bg-[var(--sel)]"
+          />
+        </div>
+      </PopoverAnchor>
+      <PopoverContent align="start" className="w-72" onCloseAutoFocus={(e) => e.preventDefault()}>
+        {pop === 'edit' && v && (
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (name.trim()) commit((s) => updateVariable(s, v.id, { name: name.trim(), unit: unit.trim() }));
+              setPop(null);
+            }}
+          >
+            <div>
+              <Label htmlFor={`n-${v.id}`}>Name</Label>
+              <Input id={`n-${v.id}`} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+            </div>
+            <div>
+              <Label htmlFor={`u-${v.id}`}>Unit</Label>
+              <Input id={`u-${v.id}`} value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="none" />
+            </div>
+            <div className="flex justify-end">
+              <Button type="submit" variant="primary" size="sm">
+                Save
+              </Button>
+            </div>
+          </form>
+        )}
+        {pop === 'filter' && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setFilter(col.id, q);
+              setPop(null);
+            }}
+          >
+            <Label htmlFor={`f-${col.id}`}>Filter {v ? v.name : 'Subject'}</Label>
+            <Input id={`f-${col.id}`} autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={FILTER_HINT[col.type]} />
+            <p className="mt-1.5 text-2xs text-fg-3">{FILTER_HINT[col.type]}</p>
+            <div className="mt-3 flex justify-end gap-2">
+              {filter && (
+                <Button size="sm" variant="ghost" onClick={() => { setFilter(col.id, ''); setPop(null); }}>
+                  Clear
+                </Button>
+              )}
+              <Button type="submit" variant="primary" size="sm">
+                Apply
+              </Button>
+            </div>
+          </form>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+}

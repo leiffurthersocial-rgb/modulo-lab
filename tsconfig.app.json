@@ -17,8 +17,7 @@
     "noEmit": true,
     "allowImportingTsExtensions": false,
     "types": ["vite/client"],
-    "baseUrl": ".",
-    "paths": { "@/*": ["src/*"] }
+    "paths": { "@/*": ["./src/*"] }
   },
   "include": ["src"]
 }

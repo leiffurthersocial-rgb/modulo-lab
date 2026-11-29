@@ -1,0 +1,97 @@
+import { lazy, Suspense, useEffect } from 'react';
+import { DataView } from '@/features/grid/DataView';
+import { NewStudyDialog } from '@/features/onboarding/NewStudyDialog';
+import { Welcome } from '@/features/onboarding/Welcome';
+import { CommandPalette } from '@/features/shell/CommandPalette';
+import { ToastHost } from '@/features/shell/Toast';
+import { TopBar } from '@/features/shell/TopBar';
+import { restoreBackup } from '@/store/actions';
+import { useApp } from '@/store/useApp';
+import { useUi } from '@/store/useUi';
+import { TooltipProvider } from '@/ui/overlays';
+
+const ChartsView = lazy(() => import('@/features/charts/ChartsView'));
+const StatsView = lazy(() => import('@/features/stats/StatsView'));
+const ImportDialog = lazy(() => import('@/features/import/ImportDialog'));
+
+const isTyping = (t: EventTarget | null) =>
+  t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+
+export default function App() {
+  const ready = useApp((s) => s.ready);
+  const study = useApp((s) => s.study);
+  const tab = useApp((s) => s.tab);
+  const importOpen = useUi((s) => s.importOpen);
+
+  useEffect(() => {
+    void useApp.getState().init();
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (!mod) return;
+      const k = e.key.toLowerCase();
+      if (k === 'k') {
+        e.preventDefault();
+        useUi.getState().setPaletteOpen(!useUi.getState().paletteOpen);
+      } else if ((k === '1' || k === '2' || k === '3') && useApp.getState().study) {
+        e.preventDefault();
+        useApp.getState().setTab(k === '1' ? 'data' : k === '2' ? 'charts' : 'stats');
+      } else if ((k === 'z' || k === 'y') && !isTyping(e.target) && !(e.target as HTMLElement)?.closest?.('[role=grid]')) {
+        e.preventDefault();
+        if (k === 'y' || e.shiftKey) useApp.getState().redo();
+        else useApp.getState().undo();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Drag a CSV anywhere onto the window to import
+  useEffect(() => {
+    const over = (e: DragEvent) => {
+      if (e.dataTransfer?.types.includes('Files')) e.preventDefault();
+    };
+    const drop = (e: DragEvent) => {
+      const f = e.dataTransfer?.files?.[0];
+      if (!f || useUi.getState().importOpen) return;
+      e.preventDefault();
+      if (/\.json$/i.test(f.name)) void restoreBackup(f);
+      else useUi.getState().openImport(f);
+    };
+    window.addEventListener('dragover', over);
+    window.addEventListener('drop', drop);
+    return () => {
+      window.removeEventListener('dragover', over);
+      window.removeEventListener('drop', drop);
+    };
+  }, []);
+
+  return (
+    <TooltipProvider>
+      <div className="flex h-full flex-col">
+        <TopBar />
+        <main className="flex min-h-0 flex-1 flex-col">
+          {!ready ? null : !study ? (
+            <Welcome />
+          ) : (
+            <Suspense fallback={null}>
+              {tab === 'data' && <DataView />}
+              {tab === 'charts' && <ChartsView />}
+              {tab === 'stats' && <StatsView />}
+            </Suspense>
+          )}
+        </main>
+      </div>
+      <CommandPalette />
+      <NewStudyDialog />
+      {importOpen && (
+        <Suspense fallback={null}>
+          <ImportDialog />
+        </Suspense>
+      )}
+      <ToastHost />
+    </TooltipProvider>
+  );
+}
