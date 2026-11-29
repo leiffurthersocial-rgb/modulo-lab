@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { appendSubjects, deleteSubjects, duplicateSubjects, moveVariable, setCellsRaw, updateVariable, type RawEdit } from '@/model/ops';
 import { SUBJECT_COLUMN, type Study, type Subject } from '@/model/types';
-import { displayValue, formatNumber, isInvalid, numeric } from '@/model/values';
+import { displayValue, isInvalid, numeric } from '@/model/values';
 import { describe, tukeyFences } from '@/stats/descriptive';
 import { useApp } from '@/store/useApp';
 import { useUi } from '@/store/useUi';
@@ -856,7 +856,8 @@ function GridFooter({ rows, cols, template }: { rows: Subject[]; cols: GridColum
         if (col.type === 'number') {
           const d = describe(vals.map(numeric));
           if (!d.n) return 'n 0';
-          return `n ${d.n} · ${formatNumber(d.mean)}${d.sd !== null ? ` ± ${formatNumber(d.sd)}` : ''}`;
+          const f = (x: number) => String(Number(x.toPrecision(4)));
+          return `n ${d.n} · ${f(d.mean!)}${d.sd !== null ? ` ± ${f(d.sd)}` : ''}`;
         }
         const present = vals.filter((v) => v !== null && v !== '');
         if (col.type === 'category') return `n ${present.length} · ${new Set(present.map(String)).size} levels`;
@@ -876,11 +877,11 @@ function GridFooter({ rows, cols, template }: { rows: Subject[]; cols: GridColum
         <div
           key={col.id}
           className={clsx(
-            'flex items-center truncate border-r border-line px-2.5 tnum',
-            col.type === 'number' ? 'justify-end' : 'justify-start',
+            'truncate border-r border-line px-2.5 leading-[30px] tnum',
+            col.type === 'number' ? 'text-right' : 'text-left',
             i === 0 && 'sticky left-12 z-10 bg-surface',
           )}
-          title={col.type === 'number' ? 'n · mean ± SD (sample)' : undefined}
+          title={col.type === 'number' ? `${summaries[i]}  (n · mean ± sample SD)` : summaries[i]}
         >
           {summaries[i]}
         </div>

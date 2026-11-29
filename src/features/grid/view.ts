@@ -18,12 +18,18 @@ export const DEFAULT_WIDTH: Record<GridColumn['type'], number> = {
   date: 124,
 };
 
+/** Default width: wide enough for the header (icon + name + unit + menu affordance). */
+export function autoWidth(v: Variable): number {
+  const header = 46 + v.name.length * 7.2 + (v.unit ? v.unit.length * 6.5 + 8 : 0);
+  return Math.round(Math.min(260, Math.max(DEFAULT_WIDTH[v.type], header)));
+}
+
 export function gridColumns(study: Study): GridColumn[] {
   return [
     { id: SUBJECT_COLUMN, variable: null, type: 'subject', width: DEFAULT_WIDTH.subject },
     ...study.variables
       .filter((v) => !v.hidden)
-      .map((v) => ({ id: v.id, variable: v, type: v.type, width: v.width ?? DEFAULT_WIDTH[v.type] })),
+      .map((v) => ({ id: v.id, variable: v, type: v.type, width: v.width ?? autoWidth(v) })),
   ];
 }
 

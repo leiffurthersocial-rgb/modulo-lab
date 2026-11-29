@@ -24,6 +24,7 @@
     "@tanstack/react-virtual": "^3.14.29",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
+    "d3": "^7.9.2",
     "lucide-react": "^1.84.0",
     "papaparse": "^5.7.1",
     "react": "^19.3.1",
@@ -33,6 +34,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "1.63.0",
+    "@types/d3": "^7.4.3",
     "@types/node": "^26.6.11",
     "@types/papaparse": "^5.5.2",
     "@types/react": "^19.3.3",

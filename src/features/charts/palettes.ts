@@ -1,0 +1,60 @@
+import type { ChartTheme, PaletteId } from '@/model/types';
+
+export interface PaletteDef {
+  id: PaletteId;
+  name: string;
+  note: string;
+  colors: string[];
+}
+
+/** Okabe–Ito reordered so the first (single-series) colour is the calm blue and yellow comes late. */
+export const PALETTES: PaletteDef[] = [
+  {
+    id: 'okabe',
+    name: 'Okabe–Ito',
+    note: 'Colour-blind safe',
+    colors: ['#0072B2', '#E69F00', '#009E73', '#CC79A7', '#56B4E9', '#D55E00', '#F0E442', '#000000'],
+  },
+  {
+    id: 'tol',
+    name: 'Tol bright',
+    note: 'Colour-blind safe',
+    colors: ['#4477AA', '#EE6677', '#228833', '#CCBB44', '#66CCEE', '#AA3377', '#BBBBBB'],
+  },
+  {
+    id: 'modulo',
+    name: 'Modulo',
+    note: 'Muted, accent-led',
+    colors: ['#3d5fc4', '#c0793a', '#4e9a7c', '#a95d8f', '#7a8aa3', '#b5a04a', '#5a5852'],
+  },
+  {
+    id: 'mono',
+    name: 'Mono',
+    note: 'Greys + shapes, print-friendly',
+    colors: ['#2b2a28', '#77726a', '#a8a399', '#4d4a45', '#c9c4bb'],
+  },
+];
+
+export function paletteColors(id: PaletteId, theme: ChartTheme): string[] {
+  const p = PALETTES.find((x) => x.id === id) ?? PALETTES[0];
+  if (theme !== 'dark') return p.colors;
+  // Lift near-black/greys so they read on a dark background
+  return p.colors.map((c) =>
+    c === '#000000' ? '#e5e3df' : id === 'mono' ? ['#ecebe8', '#b3aea5', '#8a857d', '#d4d0c9', '#6e6a63'][p.colors.indexOf(c)] : c,
+  );
+}
+
+export interface ChartColors {
+  bg: string;
+  fg: string;
+  muted: string;
+  grid: string;
+  rule: string;
+}
+
+export function themeColors(theme: ChartTheme): ChartColors {
+  if (theme === 'dark') return { bg: '#1c1b19', fg: '#ecebe8', muted: '#a19d95', grid: '#34322e', rule: '#57534d' };
+  return { bg: '#ffffff', fg: '#23211e', muted: '#6b665e', grid: '#ebe8e2', rule: '#b9b4ab' };
+}
+
+export const SYMBOLS = ['circle', 'square', 'triangle', 'diamond', 'cross', 'star', 'wye', 'times'] as const;

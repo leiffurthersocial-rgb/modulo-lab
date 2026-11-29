@@ -29,15 +29,18 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Alt+1/2/3 switch tabs (Ctrl/⌘+1–3 are reserved by browsers for tab switching)
+      if (e.altKey && !e.metaKey && !e.ctrlKey && /^Digit[123]$/.test(e.code) && useApp.getState().study) {
+        e.preventDefault();
+        useApp.getState().setTab(e.code === 'Digit1' ? 'data' : e.code === 'Digit2' ? 'charts' : 'stats');
+        return;
+      }
       const mod = e.metaKey || e.ctrlKey;
       if (!mod) return;
       const k = e.key.toLowerCase();
       if (k === 'k') {
         e.preventDefault();
         useUi.getState().setPaletteOpen(!useUi.getState().paletteOpen);
-      } else if ((k === '1' || k === '2' || k === '3') && useApp.getState().study) {
-        e.preventDefault();
-        useApp.getState().setTab(k === '1' ? 'data' : k === '2' ? 'charts' : 'stats');
       } else if ((k === 'z' || k === 'y') && !isTyping(e.target) && !(e.target as HTMLElement)?.closest?.('[role=grid]')) {
         e.preventDefault();
         if (k === 'y' || e.shiftKey) useApp.getState().redo();

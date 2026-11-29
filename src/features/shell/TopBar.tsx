@@ -20,7 +20,7 @@ import { backupAll, exportStudyCsv, exportStudyJson, restoreBackup } from '@/sto
 import { useApp, type Tab } from '@/store/useApp';
 import { useUi } from '@/store/useUi';
 import { Button, Kbd } from '@/ui/controls';
-import { MOD } from '@/ui/icons';
+import { ALT, MOD } from '@/ui/icons';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger, Tooltip } from '@/ui/overlays';
 
 export function Logo() {
@@ -153,7 +153,7 @@ export function TopBar() {
           <StudySwitcher />
           <nav role="tablist" aria-label="Views" className="ml-2 flex items-center gap-0.5">
             {TABS.map((t) => (
-              <Tooltip key={t.id} content={<span>{t.label} <span className="opacity-60">{MOD}{t.key}</span></span>}>
+              <Tooltip key={t.id} content={<span>{t.label} <span className="opacity-60">{ALT}{t.key}</span></span>}>
                 <button
                   role="tab"
                   type="button"

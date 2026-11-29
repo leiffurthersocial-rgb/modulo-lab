@@ -20,6 +20,7 @@ import type { ReactNode } from 'react';
 import { backupAll, createChart, exportStudyCsv, exportStudyJson, restoreBackup } from '@/store/actions';
 import { useApp } from '@/store/useApp';
 import { useUi } from '@/store/useUi';
+import { ALT } from '@/ui/icons';
 
 function Item({
   icon,
@@ -92,13 +93,13 @@ export function CommandPalette() {
               <Command.Empty className="px-4 py-6 text-center text-sm text-fg-3">No results</Command.Empty>
               {study && (
                 <Group heading="Go to">
-                  <Item icon={<Table size={14} />} hint="⌘1" onSelect={run(() => app().setTab('data'))}>
+                  <Item icon={<Table size={14} />} hint={`${ALT}1`} onSelect={run(() => app().setTab('data'))}>
                     Data
                   </Item>
-                  <Item icon={<BarChart3 size={14} />} hint="⌘2" onSelect={run(() => app().setTab('charts'))}>
+                  <Item icon={<BarChart3 size={14} />} hint={`${ALT}2`} onSelect={run(() => app().setTab('charts'))}>
                     Charts
                   </Item>
-                  <Item icon={<Sigma size={14} />} hint="⌘3" onSelect={run(() => app().setTab('stats'))}>
+                  <Item icon={<Sigma size={14} />} hint={`${ALT}3`} onSelect={run(() => app().setTab('stats'))}>
                     Stats
                   </Item>
                 </Group>
