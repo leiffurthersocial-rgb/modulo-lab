@@ -9,6 +9,9 @@ import {
   type ColumnMapping,
   type CsvOptions,
   type Delimiter,
+  type LongSpec,
+  guessLong,
+  pivotLong,
   type ImportMapping,
 } from '@/io/csv';
 import type { VariableType } from '@/model/types';
@@ -50,7 +53,24 @@ export default function ImportDialog() {
     if (file) void loadFile(file);
   }, [file]);
 
-  const parsed = useMemo(() => (text === null ? null : parseCsvText(text, opts)), [text, opts]);
+  const raw = useMemo(() => (text === null ? null : parseCsvText(text, opts)), [text, opts]);
+  // Long format (one row per measurement) is pivoted to one row per subject before mapping
+  const [layout, setLayout] = useState<'wide' | 'long'>('wide');
+  const [longSpec, setLongSpec] = useState<LongSpec | null>(null);
+  useEffect(() => {
+    if (!raw) return;
+    const g = guessLong(raw);
+    setLongSpec(g ?? { subject: 0, time: Math.min(1, raw.headers.length - 1), values: [] });
+    setLayout(g ? 'long' : 'wide');
+  }, [raw]);
+  const pivot = useMemo(
+    () =>
+      raw && layout === 'long' && longSpec && longSpec.values.length
+        ? pivotLong(raw, longSpec)
+        : null,
+    [raw, layout, longSpec],
+  );
+  const parsed = pivot ? pivot.parsed : raw;
   // Re-infer mapping whenever the parse shape or target changes
   useEffect(() => {
     if (parsed) setMapping(inferMapping(parsed, target === 'append' ? study : null));
@@ -246,6 +266,88 @@ export default function ImportDialog() {
                 <span className="text-xs text-fg-2">
                   Columns are matched to existing variables by name; others become new variables.
                 </span>
+              )}
+            </div>
+            <div className="space-y-2 rounded-lg border border-line px-3 py-2.5">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-xs text-fg-2">Layout</span>
+                <Segmented<'wide' | 'long'>
+                  ariaLabel="Data layout"
+                  value={layout}
+                  onChange={setLayout}
+                  options={[
+                    { value: 'wide', label: 'One row per subject' },
+                    { value: 'long', label: 'One row per measurement' },
+                  ]}
+                />
+                {pivot && (
+                  <span className="text-xs text-fg-2" data-testid="pivot-summary">
+                    → {pivot.parsed.rows.length} subjects × {pivot.times.length} time points
+                    {pivot.duplicates ? ` · ${pivot.duplicates} duplicate rows ignored` : ''}
+                  </span>
+                )}
+              </div>
+              {layout === 'long' && raw && longSpec && (
+                <div className="flex flex-wrap items-start gap-x-5 gap-y-2 text-sm">
+                  {(['subject', 'time'] as const).map((k) => (
+                    <label key={k} className="flex items-center gap-2">
+                      <span className="text-xs text-fg-2">
+                        {k === 'subject' ? 'Subject ID' : 'Time / visit'}
+                      </span>
+                      <select
+                        aria-label={k === 'subject' ? 'Subject column' : 'Time column'}
+                        value={longSpec[k]}
+                        onChange={(e) =>
+                          setLongSpec({
+                            ...longSpec,
+                            [k]: Number(e.target.value),
+                            values: longSpec.values.filter((v) => v !== Number(e.target.value)),
+                          })
+                        }
+                        className="h-7 rounded border border-line bg-bg px-1.5 text-sm touch:h-9"
+                      >
+                        {raw.headers.map((h, i) => (
+                          <option key={i} value={i}>
+                            {h}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs text-fg-2">Measured values</span>
+                    {raw.headers.map((h, i) =>
+                      i === longSpec.subject || i === longSpec.time ? null : (
+                        <button
+                          key={i}
+                          type="button"
+                          aria-pressed={longSpec.values.includes(i)}
+                          onClick={() =>
+                            setLongSpec({
+                              ...longSpec,
+                              values: longSpec.values.includes(i)
+                                ? longSpec.values.filter((v) => v !== i)
+                                : [...longSpec.values, i].sort((a, b) => a - b),
+                            })
+                          }
+                          className={
+                            'h-6 rounded border px-2 text-xs touch:h-8 ' +
+                            (longSpec.values.includes(i)
+                              ? 'border-accent bg-accent-soft/50 text-fg'
+                              : 'border-line text-fg-2')
+                          }
+                        >
+                          {h}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                  {!longSpec.values.length && (
+                    <p className="w-full text-xs text-warn">
+                      Pick at least one measured value column.
+                    </p>
+                  )}
+                </div>
               )}
             </div>
             {parsed.errors.length > 0 && (

@@ -132,12 +132,13 @@ export function updateVariable(
 
 export function deleteVariable(study: Study, id: string): Study {
   const clear = (c: ChartSpec): ChartSpec =>
-    c.x === id || c.y === id || c.group === id
+    c.x === id || c.y === id || c.group === id || c.series?.includes(id)
       ? {
           ...c,
           x: c.x === id ? null : c.x,
           y: c.y === id ? null : c.y,
           group: c.group === id ? null : c.group,
+          series: c.series?.filter((x) => x !== id),
         }
       : c;
   return touch({

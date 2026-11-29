@@ -449,6 +449,79 @@ function powerlifting(o: SampleOptions): Study {
   );
 }
 
+// ---------- Simulated: knee rehabilitation, repeated measures (n = 40) ----------
+
+function kneeRehab(o: SampleOptions): Study {
+  const r = rng(o.seed);
+  const w = width(o.n, 2);
+  const weeks = [0, 4, 8, 12, 24];
+  const rows = Array.from({ length: o.n }, (_, i) => {
+    const group = i % 2 ? 'Accelerated' : 'Standard';
+    const sex = r.chance(0.45) ? 'F' : 'M';
+    const start = clamp(r.normal(56, 9), 35, 78);
+    // Exponential recovery of quadriceps limb-symmetry index (LSI) toward a personal plateau
+    const plateau = clamp(r.normal(group === 'Accelerated' ? 93 : 89, 5), 75, 105);
+    const tau = clamp(r.normal(group === 'Accelerated' ? 7 : 10, 2), 4, 16);
+    const lsi = weeks.map(
+      (t) => start + (plateau - start) * (1 - Math.exp(-t / tau)) + r.normal(0, 3),
+    );
+    // Loss to follow-up grows over time; once lost, later visits are missing too
+    const lostAt = r.uniform();
+    const visit = (k: number) =>
+      o.missing &&
+      ((k >= 2 && lostAt < 0.05) || (k >= 3 && lostAt < 0.1) || (k >= 4 && lostAt < 0.16))
+        ? null
+        : fix(clamp(lsi[k], 20, 110), 1);
+    const hop = clamp(lsi[4] - 4 + r.normal(0, 5), 50, 110);
+    return {
+      label: `K${pad(i + 1, w)}`,
+      values: {
+        group,
+        sex,
+        age: Math.round(clamp(r.normal(27, 7), 16, 48)),
+        w0: visit(0),
+        w4: visit(1),
+        w8: visit(2),
+        w12: visit(3),
+        w24: visit(4),
+        hop: visit(4) === null ? null : fix(hop, 1),
+        surgery: isoDay('2025-09-01', Math.floor(r.uniform() * 60)),
+      },
+    };
+  });
+  return assemble(
+    o,
+    'Knee rehab recovery (ACL)',
+    `Simulated: ${o.n} patients after ACL reconstruction, standard vs accelerated rehab. Quadriceps strength as ` +
+      `limb-symmetry index (% of the healthy leg) at weeks 0, 4, 8, 12 and 24, plus a hop test at week 24.` +
+      (o.missing ? ' Some patients were lost to follow-up.' : ''),
+    {
+      group: { name: 'Rehab', type: 'category' },
+      sex: { name: 'Sex', type: 'category' },
+      age: { name: 'Age', type: 'number', unit: 'y' },
+      w0: { name: 'Week 0', type: 'number', unit: '%' },
+      w4: { name: 'Week 4', type: 'number', unit: '%' },
+      w8: { name: 'Week 8', type: 'number', unit: '%' },
+      w12: { name: 'Week 12', type: 'number', unit: '%' },
+      w24: { name: 'Week 24', type: 'number', unit: '%' },
+      hop: { name: 'Hop test week 24', type: 'number', unit: '%' },
+      surgery: { name: 'Surgery date', type: 'date' },
+    },
+    rows,
+    (v) => [
+      {
+        name: 'Recovery by rehab program',
+        type: 'trajectory',
+        series: [v.w0.id, v.w4.id, v.w8.id, v.w12.id, v.w24.id],
+        group: v.group.id,
+        errorBar: 'ci95',
+        style: { ...newChart().style, title: 'Quadriceps strength recovery (% of healthy leg)' },
+      },
+      { name: 'Week 24 by program', type: 'box', x: v.group.id, y: v.w24.id },
+    ],
+  );
+}
+
 // ---------- Catalog ----------
 
 export const SAMPLES: SampleInfo[] = [
@@ -512,6 +585,20 @@ export const SAMPLES: SampleInfo[] = [
     missingNote: 'About 1 in 8 athletes dropped out before the post-test.',
     goodFor: ['Pre/post by group', 'Correlation', 'Box plots'],
     build: sprintTraining,
+  },
+  {
+    id: 'knee-rehab',
+    name: 'Knee rehab recovery',
+    description:
+      'ACL patients measured at 5 time points over 24 weeks, standard vs accelerated rehab.',
+    kind: 'simulated',
+    subjects: 40,
+    variables: 10,
+    sizes: [12, 40, 100, 300],
+    defaultSeed: 40,
+    missingNote: 'Some patients lost to follow-up; later visits are then missing.',
+    goodFor: ['Repeated measures', 'Trajectory chart', 'Friedman'],
+    build: kneeRehab,
   },
   {
     id: 'sleep-rt',

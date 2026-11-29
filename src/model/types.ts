@@ -36,7 +36,16 @@ export interface Subject {
   values: Record<string, CellValue>;
 }
 
-export type ChartType = 'scatter' | 'line' | 'bar' | 'box' | 'violin' | 'histogram' | 'paired';
+export type ChartType =
+  | 'scatter'
+  | 'line'
+  | 'bar'
+  | 'box'
+  | 'violin'
+  | 'histogram'
+  | 'paired'
+  /** Repeated measures: one line per subject across `series` (time points). */
+  | 'trajectory';
 
 export type PaletteId = 'okabe' | 'tol' | 'modulo' | 'mono';
 /** auto = follow the app theme on screen; exports default to light on white. */
@@ -73,6 +82,8 @@ export interface ChartSpec {
   x: string | null; // variable id
   y: string | null;
   group: string | null;
+  /** Ordered time-point variables for trajectory charts. */
+  series?: string[];
   regression: boolean;
   ci: boolean;
   showStats: boolean;

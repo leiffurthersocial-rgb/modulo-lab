@@ -25,37 +25,74 @@ describe('Wilcoxon signed-rank', () => {
     close(r.p, ref.wx_exact.p, 1e-12);
   });
   it('normal approximation with ties and zeros dropped', () => {
-    const r = wilcoxonSignedRank([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], [2, 2, 5, 5, 8, 7, 9, 8, 12, 13, 12, 15])!;
+    const r = wilcoxonSignedRank(
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      [2, 2, 5, 5, 8, 7, 9, 8, 12, 13, 12, 15],
+    )!;
     expect(r.exact).toBe(false);
     expect(r.zeros).toBe(2);
     expect(r.n).toBe(10);
     close(r.p, ref.wx_ties.p, 1e-10);
   });
-  it('drops incomplete pairs', () => expect(wilcoxonSignedRank([1, null, 3], [2, 5, 1])!.n).toBe(2));
+  it('drops incomplete pairs', () =>
+    expect(wilcoxonSignedRank([1, null, 3], [2, 5, 1])!.n).toBe(2));
 });
 
 describe('contingency tables', () => {
   it('crosstab counts pairwise-complete', () => {
     const t = crosstab(['A', 'A', 'B', null, 'B'], ['x', 'y', 'y', 'x', null]);
-    expect(t).toEqual({ rows: ['A', 'B'], cols: ['x', 'y'], counts: [[1, 1], [0, 1]], n: 3 });
+    expect(t).toEqual({
+      rows: ['A', 'B'],
+      cols: ['x', 'y'],
+      counts: [
+        [1, 1],
+        [0, 1],
+      ],
+      n: 3,
+    });
   });
   it('χ² without correction (2×3)', () => {
-    const r = chiSquareTest([[12, 5, 9], [7, 14, 10]])!;
+    const r = chiSquareTest([
+      [12, 5, 9],
+      [7, 14, 10],
+    ])!;
     close(r.x2, ref.chi.x2, 1e-12);
     close(r.p, ref.chi.p, 1e-10);
     expect(r.df).toBe(2);
     expect(r.yates).toBe(false);
   });
   it('χ² with Yates correction (2×2)', () => {
-    const r = chiSquareTest([[8, 2], [1, 5]])!;
+    const r = chiSquareTest([
+      [8, 2],
+      [1, 5],
+    ])!;
     close(r.x2, ref.chi_yates.x2, 1e-12);
     close(r.p, ref.chi_yates.p, 1e-10);
     expect(r.lowExpectedShare).toBeGreaterThan(0);
   });
   it("Fisher's exact", () => {
-    close(fisherExact([[8, 2], [1, 5]])!.p, ref.fisher.p, 1e-10);
-    expect(fisherExact([[8, 2], [1, 5]])!.oddsRatio).toBe(ref.fisher.odds);
-    close(fisherExact([[3, 1], [1, 3]])!.p, ref.fisher2.p, 1e-10);
+    close(
+      fisherExact([
+        [8, 2],
+        [1, 5],
+      ])!.p,
+      ref.fisher.p,
+      1e-10,
+    );
+    expect(
+      fisherExact([
+        [8, 2],
+        [1, 5],
+      ])!.oddsRatio,
+    ).toBe(ref.fisher.odds);
+    close(
+      fisherExact([
+        [3, 1],
+        [1, 3],
+      ])!.p,
+      ref.fisher2.p,
+      1e-10,
+    );
   });
 });
 

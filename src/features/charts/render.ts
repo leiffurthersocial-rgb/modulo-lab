@@ -198,7 +198,11 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
 
   // ---------- Legend ----------
   const showLegend = gKeys.length > 0 && st.legend !== 'none' && spec.type !== 'violin';
-  const useSymbols = spec.type === 'scatter' || spec.type === 'line' || spec.type === 'paired';
+  const useSymbols =
+    spec.type === 'scatter' ||
+    spec.type === 'line' ||
+    spec.type === 'paired' ||
+    spec.type === 'trajectory';
   const legendH = fs + 12;
   let legendRightW = 0;
   if (showLegend && st.legend === 'right') {
@@ -709,9 +713,110 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
       };
       break;
     }
+    case 'trajectory': {
+      // Repeated measures: one thin line per subject across the time points, bold mean ± error
+      const seriesVars = (spec.series ?? [])
+        .map((id) => study.variables.find((v) => v.id === id))
+        .filter((v): v is NonNullable<typeof v> => !!v && v.type === 'number');
+      const times = seriesVars.map((v) => v.name);
+      if (seriesVars.length < 2) {
+        empty = 'Pick 2+ time points';
+        break;
+      }
+      const long = study.subjects.flatMap((subj, i) =>
+        seriesVars
+          .map((v) => ({
+            id: subj.id,
+            label: subj.label,
+            g: rows[i].g,
+            t: v.name,
+            v: typeof subj.values[v.id] === 'number' ? (subj.values[v.id] as number) : null,
+          }))
+          .filter((d): d is typeof d & { v: number } => d.v !== null),
+      );
+      if (!long.length) empty = 'No values at these time points';
+      if (spec.showPoints) {
+        marks.push(
+          Plot.line(long, {
+            x: 't',
+            y: 'v',
+            z: 'id',
+            stroke: gv ? 'g' : c.muted,
+            strokeOpacity: gv ? 0.35 : 0.3,
+            strokeWidth: 1,
+          }),
+        );
+        marks.push(
+          Plot.dot(long, {
+            x: 't',
+            y: 'v',
+            r: Math.max(1.5, r - 2),
+            fill: gv ? 'g' : c.muted,
+            fillOpacity: 0.5,
+            title: (d: { label: string; t: string; v: number }) => `${d.label} · ${d.t}: ${d.v}`,
+          }),
+        );
+      }
+      const keys: (string | null)[] = gv ? gKeys : [null];
+      const summary = keys
+        .flatMap((g) =>
+          times.map((t) => {
+            const vals = long.filter((d) => d.t === t && (!gv || d.g === g)).map((d) => d.v);
+            const m = vals.length ? mean(vals)! : NaN;
+            const e = errorHalfWidth(vals, spec.errorBar);
+            return { g, t, m, lo: m - e, hi: m + e, n: vals.length };
+          }),
+        )
+        .filter((d) => d.n > 0);
+      const meanColor = gv ? 'g' : primary;
+      marks.push(
+        Plot.line(summary, {
+          x: 't',
+          y: 'm',
+          z: gv ? 'g' : undefined,
+          stroke: meanColor,
+          strokeWidth: 2.5,
+        }),
+      );
+      marks.push(
+        Plot.ruleX(
+          summary.filter((d) => d.n > 1),
+          { x: 't', y1: 'lo', y2: 'hi', stroke: meanColor, strokeWidth: 1.5 },
+        ),
+      );
+      marks.push(
+        Plot.dot(summary, {
+          x: 't',
+          y: 'm',
+          r: r + 0.5,
+          fill: meanColor,
+          stroke: bg ?? 'none',
+          strokeWidth: bg ? 1 : 0,
+          symbol: gv ? 'g' : undefined,
+          title: (d: { t: string; m: number; n: number; g: string | null }) =>
+            `${d.g ? `${d.g} · ` : ''}${d.t}: mean ${d.m.toFixed(2)} (n = ${d.n})`,
+        }),
+      );
+      const units = [...new Set(seriesVars.map((v) => v.unit).filter(Boolean))];
+      const eLabel = spec.errorBar === 'ci95' ? '95% CI' : spec.errorBar.toUpperCase();
+      xScale = { label: st.xLabel.trim() || null, type: 'point', domain: times, padding: 0.3 };
+      yScale = {
+        label:
+          st.yLabel.trim() ||
+          `${units.length === 1 ? `Value (${units[0]})` : 'Value'} · mean ± ${eLabel}`,
+        type: st.yLog ? 'log' : 'linear',
+        domain: domainFor(
+          [...long.map((d) => d.v), ...summary.flatMap((d) => [d.lo, d.hi])],
+          st.yMin,
+          st.yMax,
+        ),
+        nice: true,
+      };
+      break;
+    }
   }
 
-  if (!xv && !yv) empty = 'Pick variables for X and Y';
+  if (!xv && !yv && spec.type !== 'trajectory') empty = 'Pick variables for X and Y';
   const xContinuous =
     !categorical && (xScale.type === 'linear' || xScale.type === 'log' || xScale.type === 'utc');
 

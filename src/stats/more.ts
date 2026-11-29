@@ -33,7 +33,10 @@ function signedRankCounts(n: number): number[] {
   return Array.from(c);
 }
 
-export function wilcoxonSignedRank(xs: readonly Maybe[], ys: readonly Maybe[]): WilcoxonResult | null {
+export function wilcoxonSignedRank(
+  xs: readonly Maybe[],
+  ys: readonly Maybe[],
+): WilcoxonResult | null {
   const [a, b] = completePairs(xs, ys);
   const all = a.map((x, i) => x - b[i]);
   const d = all.filter((x) => x !== 0);
@@ -57,7 +60,9 @@ export function wilcoxonSignedRank(xs: readonly Maybe[], ys: readonly Maybe[]): 
     return { test: 'wilcoxon', v, n, zeros, p, exact: true, z: null, rankBiserial };
   }
   const zRaw = v - (n * (n + 1)) / 4;
-  const sigma = Math.sqrt((n * (n + 1) * (2 * n + 1)) / 24 - ties.reduce((s, t) => s + t ** 3 - t, 0) / 48);
+  const sigma = Math.sqrt(
+    (n * (n + 1) * (2 * n + 1)) / 24 - ties.reduce((s, t) => s + t ** 3 - t, 0) / 48,
+  );
   if (sigma === 0) return null;
   const z = (zRaw - Math.sign(zRaw) * 0.5) / sigma;
   const p = Math.min(1, 2 * Math.min(normalCdf(z), normalUpper(z)));
@@ -206,7 +211,14 @@ export function pairwiseComparisons(
         const m = mannWhitney(A.values, B.values);
         const da = mean(A.values);
         const db = mean(B.values);
-        if (m) rows.push({ a: A.name, b: B.name, diff: da !== null && db !== null ? da - db : null, p: m.p, effect: m.rankBiserial });
+        if (m)
+          rows.push({
+            a: A.name,
+            b: B.name,
+            diff: da !== null && db !== null ? da - db : null,
+            p: m.p,
+            effect: m.rankBiserial,
+          });
       }
     }
   const adj = holm(rows.map((r) => r.p));
@@ -303,4 +315,3 @@ export function friedman(columns: readonly (readonly Maybe[])[]): FriedmanResult
   q /= c;
   return { test: 'friedman', q, df: k - 1, p: chiSqUpperP(q, k - 1), n, w: q / (n * (k - 1)) };
 }
-

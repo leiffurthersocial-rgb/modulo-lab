@@ -9,6 +9,7 @@ import { TypeIcon } from '@/ui/icons';
 import {
   Menu,
   MenuContent,
+  MenuCheckboxItem,
   MenuItem,
   MenuLabel,
   MenuRadioGroup,
@@ -19,7 +20,14 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/ui/overlays';
-import { CHART_TYPES, invalidReason, isValidType, rebind, varById } from './chartData';
+import {
+  CHART_TYPES,
+  defaultSeries,
+  invalidReason,
+  isValidType,
+  rebind,
+  varById,
+} from './chartData';
 import { downloadChart, type ExportBackground } from './export';
 import { StylePanel } from './StylePanel';
 
@@ -177,6 +185,46 @@ export function ExportMenu({
   );
 }
 
+/** Multi-select of numeric variables used as ordered time points (study column order). */
+function SeriesChip({
+  study,
+  value,
+  onChange,
+}: {
+  study: Study;
+  value: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  const nums = study.variables.filter((v) => v.type === 'number');
+  const chosen = nums.filter((v) => value.includes(v.id));
+  const label =
+    chosen.length === 0
+      ? 'None'
+      : chosen.length <= 2
+        ? chosen.map((v) => v.name).join(', ')
+        : `${chosen[0].name} → ${chosen[chosen.length - 1].name} (${chosen.length})`;
+  return (
+    <Chip label="Time points" value={label} testId="chip-series">
+      <MenuLabel>Same measurement at each time, in column order</MenuLabel>
+      {nums.map((v) => (
+        <MenuCheckboxItem
+          key={v.id}
+          checked={value.includes(v.id)}
+          onSelect={(e) => e.preventDefault()}
+          onCheckedChange={(on) =>
+            onChange(
+              nums.filter((x) => (x.id === v.id ? on : value.includes(x.id))).map((x) => x.id),
+            )
+          }
+        >
+          {v.name}
+          {v.unit && <span className="ml-auto pl-3 text-2xs text-fg-3">{v.unit}</span>}
+        </MenuCheckboxItem>
+      ))}
+    </Chip>
+  );
+}
+
 export function ChartBuilder({
   study,
   spec,
@@ -199,22 +247,32 @@ export function ChartBuilder({
       className={clsx('flex flex-wrap items-center gap-1.5', compact && 'gap-1')}
       data-testid="chart-builder"
     >
-      <VarChip
-        study={study}
-        label="X"
-        testId="chip-x"
-        value={spec.x}
-        allowNone
-        onChange={(id) => save(rebind(study, spec, { x: id }))}
-      />
-      <VarChip
-        study={study}
-        label="Y"
-        testId="chip-y"
-        value={spec.y}
-        allowNone
-        onChange={(id) => save(rebind(study, spec, { y: id }))}
-      />
+      {spec.type === 'trajectory' ? (
+        <SeriesChip
+          study={study}
+          value={spec.series ?? []}
+          onChange={(series) => save({ ...spec, series })}
+        />
+      ) : (
+        <>
+          <VarChip
+            study={study}
+            label="X"
+            testId="chip-x"
+            value={spec.x}
+            allowNone
+            onChange={(id) => save(rebind(study, spec, { x: id }))}
+          />
+          <VarChip
+            study={study}
+            label="Y"
+            testId="chip-y"
+            value={spec.y}
+            allowNone
+            onChange={(id) => save(rebind(study, spec, { y: id }))}
+          />
+        </>
+      )}
       <VarChip
         study={study}
         label="Group"
@@ -227,7 +285,15 @@ export function ChartBuilder({
       <Chip label="Type" value={typeLabel} testId="chip-type">
         <MenuRadioGroup
           value={spec.type}
-          onValueChange={(t) => save({ ...spec, type: t as ChartType })}
+          onValueChange={(t) =>
+            save({
+              ...spec,
+              type: t as ChartType,
+              // first switch to a trajectory: pick time points automatically
+              series:
+                t === 'trajectory' && !spec.series?.length ? defaultSeries(study) : spec.series,
+            })
+          }
         >
           {CHART_TYPES.map((t) => {
             const ok = isValidType(t.id, xType, yType);
@@ -278,6 +344,13 @@ export function ChartBuilder({
               />
             </>
           )}
+          {spec.type === 'trajectory' && (
+            <Switch
+              label="Show individual subjects"
+              checked={spec.showPoints}
+              onChange={(v) => save({ ...spec, showPoints: v })}
+            />
+          )}
           {(spec.type === 'box' || spec.type === 'bar' || spec.type === 'violin') && (
             <Switch
               label="Show individual points"
@@ -285,7 +358,7 @@ export function ChartBuilder({
               onChange={(v) => save({ ...spec, showPoints: v })}
             />
           )}
-          {spec.type === 'bar' && spec.y && (
+          {((spec.type === 'bar' && spec.y) || spec.type === 'trajectory') && (
             <div className="flex items-center justify-between pt-1 text-sm">
               Error bars
               <Segmented<ErrorBarKind>

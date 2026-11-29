@@ -9,7 +9,16 @@ import {
   type Variable,
   type VariableType,
 } from '@/model/types';
-import { describe, fmt, formatP, oneWayAnova, pairedTTest, pearson, welchTTest } from '@/stats';
+import {
+  describe,
+  fmt,
+  formatP,
+  oneWayAnova,
+  pairedTTest,
+  pearson,
+  rmAnova,
+  welchTTest,
+} from '@/stats';
 
 export const CHART_TYPES: { id: ChartType; label: string }[] = [
   { id: 'scatter', label: 'Scatter' },
@@ -19,6 +28,7 @@ export const CHART_TYPES: { id: ChartType; label: string }[] = [
   { id: 'violin', label: 'Violin' },
   { id: 'histogram', label: 'Histogram' },
   { id: 'paired', label: 'Paired' },
+  { id: 'trajectory', label: 'Trajectory' },
 ];
 
 type Kind = VariableType | null;
@@ -40,6 +50,8 @@ export function isValidType(type: ChartType, x: Kind, y: Kind): boolean {
       return (x === 'number' && y === null) || (x === null && y === 'number');
     case 'paired':
       return x === 'number' && y === 'number';
+    case 'trajectory':
+      return true; // uses its own time-point list, not X/Y
   }
 }
 
@@ -58,6 +70,8 @@ export function invalidReason(type: ChartType): string {
       return 'Needs exactly one numeric variable';
     case 'paired':
       return 'Needs two numeric variables measured on the same subjects';
+    case 'trajectory':
+      return 'Needs 2+ numeric time points';
   }
 }
 
@@ -225,9 +239,29 @@ export function chartStats(study: Study, spec: ChartSpec): ChartStats | null {
           }
         : null;
     }
+    case 'trajectory': {
+      const ids = (spec.series ?? []).filter((id) => study.variables.some((v) => v.id === id));
+      if (ids.length < 2) return null;
+      const cols = ids.map((id) => study.subjects.map((s) => numeric(s.values[id])));
+      const a = rmAnova(cols);
+      if (!a) return null;
+      return {
+        text: `RM-ANOVA F(${a.df1}, ${a.df2}) = ${fmt(a.f)} · ${formatP(a.p)} · ηp² = ${fmt(a.etaP)} · n = ${a.n}`,
+        detail: `One-way repeated-measures ANOVA on ${a.n} subjects with all ${a.k} time points (sphericity assumed).`,
+      };
+    }
     case 'line': {
       const n = data.filter((d) => d.x !== null && d.y !== null).length;
       return { text: `n = ${n}`, detail: 'Points are means per X value.' };
     }
   }
+}
+
+/** Sensible default time points: series-like names, else the first numeric variables. */
+export function defaultSeries(study: Study): string[] {
+  const nums = study.variables.filter((v) => v.type === 'number' && !v.hidden);
+  const series = nums.filter((v) =>
+    /(week|wk|day|month|time|t\d|visit|pre|mid|post|baseline|follow)/i.test(v.name),
+  );
+  return (series.length >= 2 ? series : nums.slice(0, 3)).map((v) => v.id);
 }

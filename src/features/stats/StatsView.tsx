@@ -26,14 +26,17 @@ import { createChart } from '@/store/actions';
 import { useApp } from '@/store/useApp';
 import { Button, EmptyState, Segmented } from '@/ui/controls';
 import { Assumption, Card, Empty, Interpretation, KV, PlotHost, Select } from './parts';
+import { CategoricalSection, PostHoc, RepeatedSection, WilcoxonCard } from './StatsExtra';
 
-type Section = 'descriptives' | 'correlation' | 'regression' | 'groups' | 'normality';
+type Section =
+  'descriptives' | 'correlation' | 'regression' | 'groups' | 'categories' | 'normality';
 
 const SECTIONS: { value: Section; label: string }[] = [
   { value: 'descriptives', label: 'Descriptives' },
   { value: 'correlation', label: 'Correlation' },
   { value: 'regression', label: 'Regression' },
   { value: 'groups', label: 'Compare groups' },
+  { value: 'categories', label: 'Categories' },
   { value: 'normality', label: 'Normality' },
 ];
 
@@ -88,6 +91,7 @@ export default function StatsView() {
         {section === 'correlation' && <CorrelationSection study={study} nums={nums} />}
         {section === 'regression' && <RegressionSection study={study} nums={nums} />}
         {section === 'groups' && <GroupsSection study={study} nums={nums} cats={catsVars} />}
+        {section === 'categories' && <CategoricalSection study={study} cats={catsVars} />}
         {section === 'normality' && <NormalitySection study={study} nums={nums} />}
       </div>
     </div>
@@ -509,7 +513,9 @@ function GroupsSection({
   nums: Variable[];
   cats: Variable[];
 }) {
-  const [mode, setMode] = useState<'between' | 'paired'>(catVars.length ? 'between' : 'paired');
+  const [mode, setMode] = useState<'between' | 'paired' | 'repeated'>(
+    catVars.length ? 'between' : 'paired',
+  );
   const [outcome, setOutcome] = useState<string | null>(
     nums[nums.length > 1 ? nums.length - 1 : 0]?.id ?? null,
   );
@@ -520,7 +526,7 @@ function GroupsSection({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-4">
-        <Segmented<'between' | 'paired'>
+        <Segmented<'between' | 'paired' | 'repeated'>
           ariaLabel="Design"
           value={mode}
           onChange={setMode}
@@ -531,10 +537,11 @@ function GroupsSection({
               disabled: !catVars.length,
               title: catVars.length ? undefined : 'Needs a category variable',
             },
-            { value: 'paired', label: 'Paired (same subjects)', disabled: nums.length < 2 },
+            { value: 'paired', label: 'Paired (2 times)', disabled: nums.length < 2 },
+            { value: 'repeated', label: 'Repeated (3+ times)', disabled: nums.length < 2 },
           ]}
         />
-        {mode === 'between' ? (
+        {mode === 'repeated' ? null : mode === 'between' ? (
           <>
             <Select
               id="g-out"
@@ -558,7 +565,9 @@ function GroupsSection({
           </>
         )}
       </div>
-      {mode === 'between' ? (
+      {mode === 'repeated' ? (
+        <RepeatedSection study={study} nums={nums} />
+      ) : mode === 'between' ? (
         <Between study={study} outcome={outcome} group={group} />
       ) : (
         <Paired study={study} a={a} b={b} />
@@ -741,6 +750,7 @@ function Between({
         )}
       </Card>
       {main}
+      {groups.length > 2 && <PostHoc groups={groups} />}
     </div>
   );
 }
@@ -771,31 +781,34 @@ function Paired({ study, a, b }: { study: Study; a: string | null; b: string | n
     );
   const missing = study.subjects.length - res.n1;
   return (
-    <Card
-      title="Paired t-test"
-      test={`two-sided · ${res.n1} complete pairs${missing ? ` (${missing} excluded)` : ''}`}
-    >
-      <div className="space-y-3">
-        <Interpretation tone={sw && sw.p < 0.05 ? 'warn' : 'default'}>
-          {interpretDifference(res.p, res.d, 'Paired t-test', `n = ${res.n1} pairs`)} Mean change{' '}
-          {bv.name} − {av.name} = {fmt(-res.meanDiff)}.
-        </Interpretation>
-        <KV
-          rows={[
-            [`Mean difference (${bv.name} − ${av.name})`, fmt(-res.meanDiff)],
-            ['95% CI', `${fmt(-res.ci[1])} to ${fmt(-res.ci[0])}`],
-            ['t (df)', `${fmt(-res.t)} (${res.df})`],
-            ['p', formatP(res.p)],
-            ['Effect size d_z', fmt(Math.abs(res.d))],
-            ['Normality of differences', sw ? `W = ${fmt(sw.w, 3)}, ${formatP(sw.p)}` : 'n < 3'],
-          ]}
-        />
-        <Assumption>
-          Assumes the paired differences are roughly normal. Subjects missing either value are
-          excluded.
-        </Assumption>
-      </div>
-    </Card>
+    <div className="grid gap-4 md:grid-cols-2">
+      <Card
+        title="Paired t-test"
+        test={`two-sided · ${res.n1} complete pairs${missing ? ` (${missing} excluded)` : ''}`}
+      >
+        <div className="space-y-3">
+          <Interpretation tone={sw && sw.p < 0.05 ? 'warn' : 'default'}>
+            {interpretDifference(res.p, res.d, 'Paired t-test', `n = ${res.n1} pairs`)} Mean change{' '}
+            {bv.name} − {av.name} = {fmt(-res.meanDiff)}.
+          </Interpretation>
+          <KV
+            rows={[
+              [`Mean difference (${bv.name} − ${av.name})`, fmt(-res.meanDiff)],
+              ['95% CI', `${fmt(-res.ci[1])} to ${fmt(-res.ci[0])}`],
+              ['t (df)', `${fmt(-res.t)} (${res.df})`],
+              ['p', formatP(res.p)],
+              ['Effect size d_z', fmt(Math.abs(res.d))],
+              ['Normality of differences', sw ? `W = ${fmt(sw.w, 3)}, ${formatP(sw.p)}` : 'n < 3'],
+            ]}
+          />
+          <Assumption>
+            Assumes the paired differences are roughly normal. Subjects missing either value are
+            excluded.
+          </Assumption>
+        </div>
+      </Card>
+      <WilcoxonCard study={study} a={av} b={bv} />
+    </div>
   );
 }
 

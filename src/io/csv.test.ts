@@ -5,9 +5,11 @@ import {
   buildImport,
   detectType,
   exportCsv,
+  guessLong,
   inferMapping,
   normaliseNumber,
   parseCsvText,
+  pivotLong,
   splitUnit,
 } from './csv';
 
@@ -150,5 +152,40 @@ describe('grid view helpers', () => {
     expect(parseClipboard('a\nb')).toEqual([['a'], ['b']]);
     expect(parseClipboard('"x\ty"\tz')).toEqual([['x\ty', 'z']]);
     expect(parseClipboard(toTSV([['a"b', 'c\nd']]))).toEqual([['a"b', 'c\nd']]);
+  });
+});
+
+describe('long → wide pivot', () => {
+  const csv =
+    'Subject,Group,Week,Strength,Pain\nP1,A,0,50,6\nP1,A,4,60,4\nP2,B,0,55,7\nP2,B,12,80,2\nP1,A,12,75,1\nP2,B,4,,5\n';
+  it('guesses the long layout', () => {
+    const g = guessLong(parseCsvText(csv))!;
+    expect(g).toEqual({ subject: 0, time: 2, values: [3, 4] });
+  });
+  it('pivots with numeric time order, carries other columns, keeps missing', () => {
+    const p = parseCsvText(csv);
+    const { parsed, times } = pivotLong(p, { subject: 0, time: 2, values: [3] });
+    expect(times).toEqual(['Week 0', 'Week 4', 'Week 12']);
+    expect(parsed.headers).toEqual(['Subject', 'Group', 'Pain', 'Week 0', 'Week 4', 'Week 12']);
+    expect(parsed.rows).toEqual([
+      ['P1', 'A', '6', '50', '60', '75'],
+      ['P2', 'B', '7', '55', '', '80'],
+    ]);
+    const sum = buildImport(parsed, inferMapping(parsed), { kind: 'new', name: 'T' });
+    expect(sum.study.subjects).toHaveLength(2);
+    expect(sum.study.variables.map((v) => v.name)).toContain('Week 12');
+  });
+  it('names multiple value columns and counts duplicates', () => {
+    const p = parseCsvText(csv + 'P1,A,0,51,6\n');
+    const r = pivotLong(p, { subject: 0, time: 2, values: [3, 4] });
+    expect(r.parsed.headers.slice(2)).toEqual([
+      'Strength · Week 0',
+      'Strength · Week 4',
+      'Strength · Week 12',
+      'Pain · Week 0',
+      'Pain · Week 4',
+      'Pain · Week 12',
+    ]);
+    expect(r.duplicates).toBe(1);
   });
 });

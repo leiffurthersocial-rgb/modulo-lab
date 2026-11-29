@@ -299,3 +299,101 @@ export function exportCsv(study: Study, delimiter: Delimiter = ','): string {
 }
 
 export { SUBJECT_COLUMN };
+
+// ---------- Long → wide (repeated measures) ----------
+
+export interface LongSpec {
+  subject: number; // column index
+  time: number;
+  values: number[];
+}
+
+export interface PivotResult {
+  parsed: ParsedCsv;
+  duplicates: number;
+  times: string[];
+}
+
+/**
+ * Pivot long data (one row per subject × time point) to wide (one row per subject, one column per
+ * value × time point). Other columns are carried over (first non-empty value per subject).
+ * Time points keep their first-seen order, or numeric order when all time values are numbers.
+ */
+export function pivotLong(p: ParsedCsv, spec: LongSpec): PivotResult {
+  const timeVals: string[] = [];
+  for (const r of p.rows) {
+    const t = (r[spec.time] ?? '').trim();
+    if (t && !timeVals.includes(t)) timeVals.push(t);
+  }
+  const numericTimes = timeVals.every((t) => normaliseNumber(t, p.decimalComma) !== null);
+  if (numericTimes) {
+    timeVals.sort(
+      (a, b) => normaliseNumber(a, p.decimalComma)! - normaliseNumber(b, p.decimalComma)!,
+    );
+  }
+  const timeHeader = p.headers[spec.time];
+  const timeLabel = (t: string) => (numericTimes ? `${timeHeader} ${t}` : t);
+  const carry = p.headers
+    .map((_, i) => i)
+    .filter((i) => i !== spec.subject && i !== spec.time && !spec.values.includes(i));
+  const valueHeaders = spec.values.flatMap((v) =>
+    timeVals.map((t) =>
+      spec.values.length === 1 ? timeLabel(t) : `${p.headers[v]} · ${timeLabel(t)}`,
+    ),
+  );
+  const subjects = new Map<string, { carry: string[]; vals: Map<string, string> }>();
+  let duplicates = 0;
+  for (const r of p.rows) {
+    const id = (r[spec.subject] ?? '').trim();
+    const t = (r[spec.time] ?? '').trim();
+    if (!id) continue;
+    let s = subjects.get(id);
+    if (!s) {
+      s = { carry: carry.map(() => ''), vals: new Map() };
+      subjects.set(id, s);
+    }
+    carry.forEach((c, k) => {
+      if (!s!.carry[k] && (r[c] ?? '').trim()) s!.carry[k] = r[c].trim();
+    });
+    if (!t) continue;
+    for (const v of spec.values) {
+      const key = `${v}|${t}`;
+      if (s.vals.has(key)) duplicates++;
+      else s.vals.set(key, (r[v] ?? '').trim());
+    }
+  }
+  const headers = [p.headers[spec.subject], ...carry.map((c) => p.headers[c]), ...valueHeaders];
+  const rows = [...subjects].map(([id, s]) => [
+    id,
+    ...s.carry,
+    ...spec.values.flatMap((v) => timeVals.map((t) => s.vals.get(`${v}|${t}`) ?? '')),
+  ]);
+  return {
+    parsed: { ...p, headers, rows },
+    duplicates: spec.values.length ? duplicates / spec.values.length : 0,
+    times: timeVals.map(timeLabel),
+  };
+}
+
+/** Heuristic: does this look like long data? (repeated subject IDs + a time-like column) */
+export function guessLong(p: ParsedCsv): LongSpec | null {
+  const subj = p.headers.findIndex((h) => SUBJECT_HEADER.test(h.trim()));
+  const time = p.headers.findIndex((h) =>
+    /^(time|week|day|visit|session|timepoint|time point|month|phase)\b/i.test(h.trim()),
+  );
+  if (subj < 0 || time < 0) return null;
+  const ids = p.rows.map((r) => r[subj]);
+  if (new Set(ids).size === ids.length) return null; // no repeats → already wide
+  const values = p.headers
+    .map((_, i) => i)
+    .filter(
+      (i) =>
+        i !== subj &&
+        i !== time &&
+        detectType(
+          p.rows.map((r) => r[i] ?? ''),
+          p.decimalComma,
+        ).type === 'number',
+    );
+  return values.length ? { subject: subj, time, values } : null;
+}
