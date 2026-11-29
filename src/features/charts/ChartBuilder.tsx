@@ -40,7 +40,7 @@ function Chip({
         <button
           type="button"
           data-testid={testId}
-          className="inline-flex h-7 max-w-[220px] items-center gap-1.5 rounded border border-line bg-bg pl-2 pr-1.5 text-sm hover:border-line-strong data-[state=open]:border-accent"
+          className="inline-flex h-7 touch:h-9 max-w-[220px] items-center gap-1.5 rounded border border-line bg-bg pl-2 pr-1.5 text-sm hover:border-line-strong data-[state=open]:border-accent"
         >
           <span className="text-2xs font-medium uppercase tracking-wide text-fg-3">{label}</span>
           <span className="truncate text-fg">{value}</span>
@@ -253,7 +253,7 @@ export function ChartBuilder({
         <PopoverTrigger asChild>
           <button
             type="button"
-            className="inline-flex h-7 items-center gap-1 rounded px-2 text-sm text-fg-2 hover:bg-muted hover:text-fg"
+            className="inline-flex h-7 touch:h-9 items-center gap-1 rounded px-2 text-sm text-fg-2 hover:bg-muted hover:text-fg"
           >
             Options <ChevronDown size={12} className="text-fg-3" />
           </button>

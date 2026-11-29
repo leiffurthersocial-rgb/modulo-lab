@@ -18,7 +18,7 @@ export function DataView() {
           <div className="min-w-0 flex-1">
             <GridToolbar />
           </div>
-          <div className="hidden px-3 py-2 xl:block">
+          <div className="hidden px-3 py-2 lg:block">
             <Tooltip content={side ? 'Hide chart panel' : 'Show chart panel'}>
               <Button
                 size="sm"
@@ -34,7 +34,7 @@ export function DataView() {
       </section>
       {side && (
         <aside
-          className="hidden w-[420px] shrink-0 flex-col border-l border-line xl:flex 2xl:w-[520px]"
+          className="hidden w-[360px] shrink-0 flex-col border-l border-line lg:flex xl:w-[420px] 2xl:w-[520px]"
           aria-label="Live chart"
         >
           <Suspense fallback={null}>

@@ -33,8 +33,14 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       className={clsx(
         'inline-flex select-none items-center justify-center gap-1.5 whitespace-nowrap rounded font-medium',
         'disabled:pointer-events-none disabled:opacity-40',
-        size === 'sm' ? 'h-7 text-xs' : 'h-8 text-sm',
-        children ? (size === 'sm' ? 'px-2.5' : 'px-3') : size === 'sm' ? 'w-7' : 'w-8',
+        size === 'sm' ? 'h-7 text-xs touch:h-9' : 'h-8 text-sm touch:h-10',
+        children
+          ? size === 'sm'
+            ? 'px-2.5'
+            : 'px-3'
+          : size === 'sm'
+            ? 'w-7 touch:w-9'
+            : 'w-8 touch:w-10',
         variants[variant],
         className,
       )}
@@ -52,7 +58,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
       <input
         ref={ref}
         className={clsx(
-          'h-8 w-full rounded border border-line bg-bg px-2.5 text-sm text-fg placeholder:text-fg-3',
+          'h-8 touch:h-10 w-full rounded border border-line bg-bg px-2.5 text-sm text-fg placeholder:text-fg-3',
           'outline-none transition-colors hover:border-line-strong focus:border-accent focus:ring-2 focus:ring-[var(--sel)]',
           className,
         )}
@@ -137,7 +143,9 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           className={clsx(
             'inline-flex items-center justify-center gap-1 rounded-[4px] font-medium disabled:opacity-35',
-            size === 'sm' ? 'h-6 px-2 text-xs' : 'h-7 px-2.5 text-sm',
+            size === 'sm'
+              ? 'h-6 px-2 text-xs touch:h-8 touch:px-2.5'
+              : 'h-7 px-2.5 text-sm touch:h-9',
             o.value === value
               ? 'bg-bg text-fg shadow-[0_0_0_1px_var(--border)]'
               : 'text-fg-2 hover:text-fg',

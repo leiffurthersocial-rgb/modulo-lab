@@ -1,6 +1,6 @@
 import * as Plot from '@observablehq/plot';
 import { Copy } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { categoryKey, numeric, variableLabel } from '@/model/values';
 import type { Study, Variable } from '@/model/types';
 import {
@@ -214,6 +214,8 @@ function cellColor(r: number): string {
 function CorrelationSection({ study, nums }: { study: Study; nums: Variable[] }) {
   const [method, setMethod] = useState<'pearson' | 'spearman'>('pearson');
   const [sel, setSel] = useState<[number, number] | null>(null);
+  const lastPointer = useRef('mouse');
+  const wasSelected = useRef(false);
   const m = useMemo(
     () =>
       correlationMatrix(
@@ -265,7 +267,8 @@ function CorrelationSection({ study, nums }: { study: Study; nums: Variable[] })
             ]}
           />
           <span className="text-xs text-fg-3">
-            Click a cell to open its scatter plot. Pairwise deletion.
+            Click a cell to open its scatter plot (on touch: tap to explain, tap again to open).
+            Pairwise deletion.
           </span>
         </div>
         <div className="overflow-x-auto scrollbar-thin">
@@ -303,7 +306,17 @@ function CorrelationSection({ study, nums }: { study: Study; nums: Variable[] })
                       disabled={diag || !r}
                       onMouseEnter={() => !diag && r && setSel([i, j])}
                       onFocus={() => !diag && r && setSel([i, j])}
-                      onClick={() => openScatter(i, j)}
+                      onPointerDown={(e) => {
+                        lastPointer.current = e.pointerType;
+                        // remember selection state before focus/hover changes it
+                        wasSelected.current = sel?.[0] === i && sel?.[1] === j;
+                      }}
+                      onClick={() => {
+                        // Touch: first tap explains the cell, second tap opens its scatter
+                        if (lastPointer.current !== 'mouse' && !wasSelected.current) setSel([i, j]);
+                        else openScatter(i, j);
+                        lastPointer.current = 'mouse';
+                      }}
                       aria-label={
                         r
                           ? `${row.name} and ${c.name}: r = ${fmt(r.r)}, ${formatP(r.p)}, n = ${r.n}`

@@ -30,7 +30,7 @@ npm test             # unit tests (stats, io, model) — Vitest
 ```
 
 ```bash
-npm run e2e          # Playwright smoke tests (builds + previews automatically)
+npm run e2e          # Playwright smoke tests incl. an iPad touch + keyboard scenario
 ```
 
 ```bash
@@ -43,11 +43,23 @@ Other scripts: `npm run lint`, `npm run format`, `npm run preview`.
 
 | Where | Keys |
 |---|---|
-| Anywhere | `Ctrl/⌘ K` command palette · `Alt 1/2/3` Data / Charts / Stats · `Ctrl/⌘ Z`, `Ctrl/⌘ ⇧ Z` undo / redo |
+| Anywhere | `Ctrl/⌘ K` command palette · `Alt 1/2/3` Data / Charts / Stats · `Ctrl/⌘ Z`, `Ctrl/⌘ ⇧ Z` undo / redo · `Ctrl/⌘ /` shortcuts · `Ctrl/⌘ .` = Esc |
 | Grid (navigate) | arrows move (`⇧` extends, `Ctrl/⌘` jumps to edge) · type to overwrite · `Enter`/`F2` edit · `Delete` clear · `Ctrl/⌘ C/X/V` copy, cut, paste blocks · `Ctrl/⌘ D` duplicate row · `Ctrl/⌘ ⇧ ⌫` delete rows · `Ctrl/⌘ A` select all |
 | Grid (editing) | `Enter` commit ↓ (after a Tab run, returns to the starting column) · `Tab`/`⇧Tab` commit →/← · `Esc` cancel · arrows commit + move when you started by typing |
 
 The last row is always a blank "New…" row. Typing into it creates a subject with the next ID (S01, S02, …).
+
+Press `⌘/` (or the keyboard icon in the top bar) for the full shortcut sheet.
+
+### iPad
+
+Modulo Lab works on iPad with touch alone or with a Magic Keyboard / Bluetooth keyboard:
+
+- **Tap** a cell to select it, **tap it again** to edit; the on-screen keyboard only opens when you edit. Swiping scrolls and never selects.
+- **With a keyboard**, every grid shortcut works, including `⌘C / ⌘V` of whole blocks from Numbers or Excel. **`⌘.` works as Esc** because the Magic Keyboard for iPad has no Esc key. Use `⌘↑/↓/←/→` in place of Home/End.
+- Touch gets 40 px rows and larger buttons, chips and menu items. Menus open on a tap, not when a scroll starts. Row actions (`…`) and column menus are always visible.
+- Drag-to-reorder columns is mouse-only; on iPad use the column menu → *Move left / right*.
+- The live chart panel appears next to the grid from 1024 px wide (iPad landscape).
 
 ## Project structure
 

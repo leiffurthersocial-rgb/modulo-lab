@@ -15,6 +15,7 @@ import { useState } from 'react';
 import { deleteVariable, moveVariable, updateVariable } from '@/model/ops';
 import { SUBJECT_COLUMN, type VariableType } from '@/model/types';
 import { useApp } from '@/store/useApp';
+import { useCoarsePointer } from '@/ui/device';
 import { Button, Input, Label } from '@/ui/controls';
 import { TYPE_LABEL, TypeIcon } from '@/ui/icons';
 import {
@@ -69,6 +70,7 @@ export function ColumnHeader({
   const [unit, setUnit] = useState('');
   const [q, setQ] = useState('');
   const [dragOver, setDragOver] = useState(false);
+  const coarse = useCoarsePointer();
 
   const v = col.variable;
   const isSubject = col.id === SUBJECT_COLUMN;
@@ -96,7 +98,8 @@ export function ColumnHeader({
             isSubject && 'sticky left-12 z-20',
             dragOver && 'shadow-[inset_2px_0_0_var(--accent)]',
           )}
-          draggable={!isSubject}
+          // HTML5 drag-to-reorder only with a mouse; on iPad it hijacks taps (use Move left/right)
+          draggable={!isSubject && !coarse}
           onDragStart={(e) => {
             e.dataTransfer.effectAllowed = 'move';
             e.dataTransfer.setData('text/plain', col.id);
@@ -141,7 +144,7 @@ export function ColumnHeader({
                   )}
                   <ChevronDown
                     size={12}
-                    className="opacity-0 transition-opacity group-hover:opacity-100"
+                    className="opacity-0 transition-opacity group-hover:opacity-100 hoverless:opacity-100"
                   />
                 </span>
               </button>
@@ -243,7 +246,7 @@ export function ColumnHeader({
             aria-orientation="vertical"
             aria-label="Resize column"
             onPointerDown={onResizeStart}
-            className="absolute -right-1 top-0 z-10 h-full w-2 cursor-col-resize hover:bg-[var(--sel)]"
+            className="absolute -right-1 top-0 z-10 h-full w-2 cursor-col-resize touch-none hover:bg-[var(--sel)] touch:-right-2 touch:w-4"
           />
         </div>
       </PopoverAnchor>

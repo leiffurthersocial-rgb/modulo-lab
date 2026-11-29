@@ -7,6 +7,7 @@ import {
   FileJson,
   FileSpreadsheet,
   FlaskConical,
+  Keyboard,
   LineChart,
   Moon,
   PanelRight,
@@ -16,7 +17,7 @@ import {
   Table,
   Upload,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import {
   backupAll,
   createChart,
@@ -26,7 +27,7 @@ import {
 } from '@/store/actions';
 import { useApp } from '@/store/useApp';
 import { useUi } from '@/store/useUi';
-import { ALT } from '@/ui/icons';
+import { ALT, MOD } from '@/ui/icons';
 
 function Item({
   icon,
@@ -73,17 +74,25 @@ export function CommandPalette() {
   const app = useApp.getState;
   const ui = useUi.getState;
 
-  const run = (fn: () => void) => () => {
-    setOpen(false);
-    // let the dialog close (and restore focus) before acting
-    setTimeout(fn, 0);
-  };
+  const keepFocus = useRef(false);
+  /** Close, then act. `opensOverlay`: skip focus restore so it can't steal focus from the next popover/dialog. */
+  const run =
+    (fn: () => void, opensOverlay = false) =>
+    () => {
+      keepFocus.current = opensOverlay;
+      setOpen(false);
+      setTimeout(fn, 0);
+    };
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/10 dark:bg-black/40" />
         <Dialog.Content
+          onCloseAutoFocus={(e) => {
+            if (keepFocus.current) e.preventDefault();
+            keepFocus.current = false;
+          }}
           aria-label="Command palette"
           className="fixed left-1/2 top-[14vh] z-50 w-[min(560px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden rounded-lg border border-line bg-bg shadow-pop animate-fade-in"
         >
@@ -131,7 +140,7 @@ export function CommandPalette() {
                     onSelect={run(() => {
                       app().setTab('data');
                       setTimeout(() => ui().setAddVarOpen(true), 30);
-                    })}
+                    }, true)}
                   >
                     Add variable
                   </Item>
@@ -147,7 +156,7 @@ export function CommandPalette() {
                   <Item icon={<LineChart size={14} />} onSelect={run(() => createChart())}>
                     New chart
                   </Item>
-                  <Item icon={<Upload size={14} />} onSelect={run(() => ui().openImport())}>
+                  <Item icon={<Upload size={14} />} onSelect={run(() => ui().openImport(), true)}>
                     Import CSV…
                   </Item>
                   <Item icon={<FileSpreadsheet size={14} />} onSelect={run(exportStudyCsv)}>
@@ -180,7 +189,10 @@ export function CommandPalette() {
                 </Group>
               )}
               <Group heading="General">
-                <Item icon={<Plus size={14} />} onSelect={run(() => ui().setNewStudyOpen(true))}>
+                <Item
+                  icon={<Plus size={14} />}
+                  onSelect={run(() => ui().setNewStudyOpen(true), true)}
+                >
                   New study…
                 </Item>
                 <Item
@@ -194,6 +206,13 @@ export function CommandPalette() {
                 </Item>
                 <Item icon={<RotateCcw size={14} />} onSelect={run(() => void restoreBackup())}>
                   Restore from backup…
+                </Item>
+                <Item
+                  icon={<Keyboard size={14} />}
+                  hint={`${MOD}/`}
+                  onSelect={run(() => ui().setShortcutsOpen(true), true)}
+                >
+                  Keyboard shortcuts
                 </Item>
                 <Item icon={<Moon size={14} />} onSelect={run(() => ui().toggleTheme())}>
                   Toggle light / dark theme

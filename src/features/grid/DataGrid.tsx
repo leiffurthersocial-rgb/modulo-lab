@@ -25,6 +25,7 @@ import { displayValue, isInvalid, numeric } from '@/model/values';
 import { tukeyFences } from '@/stats/descriptive';
 import { useApp } from '@/store/useApp';
 import { useUi } from '@/store/useUi';
+import { useCoarsePointer } from '@/ui/device';
 import { MOD } from '@/ui/icons';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/ui/overlays';
 import { AddVariable } from './AddVariable';
@@ -41,6 +42,10 @@ import {
 
 export const ROW_H = 32;
 const HEAD_H = 34;
+/** Touch devices (iPad) get taller rows/headers for comfortable tapping. */
+const ROW_H_TOUCH = 40;
+const HEAD_H_TOUCH = 40;
+const TAP_SLOP = 8;
 const FOOT_H = 30;
 const GUTTER_W = 48;
 const ADD_W = 44;
@@ -99,6 +104,9 @@ export function DataGrid() {
   const redo = useApp((s) => s.redo);
   const showToast = useApp((s) => s.showToast);
   const gridFocus = useUi((s) => s.gridFocus);
+  const coarse = useCoarsePointer();
+  const rowH = coarse ? ROW_H_TOUCH : ROW_H;
+  const headH = coarse ? HEAD_H_TOUCH : HEAD_H;
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const cols = useMemo(() => gridColumns(study), [study.variables]);
@@ -119,7 +127,13 @@ export function DataGrid() {
   const dragging = useRef(false);
   const dragCol = useRef<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
+  /**
+   * Keyboard + clipboard target. WebKit (all iPad browsers, desktop Safari) only fires paste on
+   * editable elements, so the grid listens on a visually hidden textarea instead of a focusable div.
+   * inputMode="none" keeps the iPad on-screen keyboard closed until a cell is actually edited.
+   */
+  const sinkRef = useRef<HTMLTextAreaElement>(null);
+  const tap = useRef<{ r: number; c: number; x: number; y: number; type: string } | null>(null);
 
   const sel = useMemo(
     () => ({
@@ -140,9 +154,9 @@ export function DataGrid() {
   const virtualizer = useVirtualizer({
     count: rowCount,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => ROW_H,
+    estimateSize: () => rowH,
     overscan: 10,
-    scrollMargin: HEAD_H,
+    scrollMargin: headH,
     scrollPaddingStart: 0,
     scrollPaddingEnd: FOOT_H,
   });
@@ -163,7 +177,13 @@ export function DataGrid() {
     });
   }, [rowCount, cols.length]);
 
-  const focusGrid = useCallback(() => gridRef.current?.focus({ preventScroll: true }), []);
+  const focusGrid = useCallback(() => {
+    // Never steal focus from an open dialog, popover or menu (e.g. a delayed focus after adding a
+    // variable must not pull the cursor out of the command palette the user just opened).
+    if (document.querySelector('[role=dialog][data-state=open], [role=menu][data-state=open]'))
+      return;
+    sinkRef.current?.focus({ preventScroll: true });
+  }, []);
   useEffect(() => {
     if (gridFocus) focusGrid();
   }, [gridFocus, focusGrid]);
@@ -340,7 +360,7 @@ export function DataGrid() {
   }, [selectedSubjects, sel, cols]);
 
   const onPaste = (e: React.ClipboardEvent) => {
-    if (editRef.current || e.target !== e.currentTarget) return;
+    if (editRef.current) return;
     const m = parseClipboard(e.clipboardData.getData('text/plain'));
     if (!m.length) return;
     e.preventDefault();
@@ -376,9 +396,19 @@ export function DataGrid() {
   };
 
   // ---------- Keyboard (navigate mode) ----------
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    // Ignore events bubbling (through React portals) from popovers/menus and header buttons.
-    if (editRef.current || e.target !== e.currentTarget) return;
+  /** Put the selection into the sink as selected text so native ⌘C / ⌘X work everywhere (incl. Safari). */
+  const primeCopy = () => {
+    const el = sinkRef.current;
+    if (!el) return;
+    el.value = selectionTSV();
+    el.select();
+    setTimeout(() => {
+      if (sinkRef.current) sinkRef.current.value = '';
+    }, 0);
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (editRef.current || e.nativeEvent.isComposing) return;
     const mod = e.metaKey || e.ctrlKey;
     const { r, c } = active;
     const ext = e.shiftKey;
@@ -453,6 +483,7 @@ export function DataGrid() {
         e.preventDefault();
         return duplicateRows();
       }
+      if (k === 'c' || k === 'x') primeCopy(); // native copy/cut event follows
       return; // let copy/paste/cut events through
     }
     if (e.key.length === 1 && !e.altKey) {
@@ -461,22 +492,52 @@ export function DataGrid() {
     }
   };
 
-  // ---------- Mouse ----------
-  const onCellDown = useCallback(
-    (r: number, c: number, e: React.MouseEvent) => {
-      if (e.button !== 0) return;
+  // ---------- Pointer (mouse, trackpad, touch, pencil) ----------
+  const selectCell = useCallback(
+    (r: number, c: number, extend: boolean) => {
       if (editRef.current) finishEdit('none');
-      e.preventDefault();
       focusGrid();
       tabStart.current = null;
-      dragging.current = true;
-      if (e.shiftKey) setActive({ r, c });
-      else {
-        setActive({ r, c });
-        setAnchor({ r, c });
-      }
+      setActive({ r, c });
+      if (!extend) setAnchor({ r, c });
     },
     [finishEdit, focusGrid],
+  );
+  const onCellDown = useCallback(
+    (r: number, c: number, e: React.PointerEvent) => {
+      if (e.button !== 0) return;
+      if (e.pointerType === 'mouse') {
+        // Mouse / iPad trackpad: select immediately, drag to extend
+        e.preventDefault();
+        dragging.current = true;
+        selectCell(r, c, e.shiftKey);
+      } else {
+        // Touch / pencil: wait for pointerup so a swipe scrolls instead of selecting
+        tap.current = { r, c, x: e.clientX, y: e.clientY, type: e.pointerType };
+      }
+    },
+    [selectCell],
+  );
+  const onCellUp = useCallback(
+    (r: number, c: number, e: React.PointerEvent) => {
+      const t = tap.current;
+      tap.current = null;
+      if (!t || t.r !== r || t.c !== c || e.pointerType === 'mouse') return;
+      if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > TAP_SLOP) return;
+      // Tap the active cell again to edit it (like Numbers on iPad)
+      if (
+        !editRef.current &&
+        active.r === r &&
+        active.c === c &&
+        anchor.r === r &&
+        anchor.c === c
+      ) {
+        startEdit('edit');
+        return;
+      }
+      selectCell(r, c, e.shiftKey);
+    },
+    [active, anchor, selectCell, startEdit],
   );
   const onCellEnter = useCallback((r: number, c: number) => {
     if (dragging.current) setActive({ r, c });
@@ -484,13 +545,18 @@ export function DataGrid() {
   const onCellDouble = useCallback(() => startEdit('edit'), [startEdit]);
   useEffect(() => {
     const up = () => (dragging.current = false);
-    window.addEventListener('mouseup', up);
-    return () => window.removeEventListener('mouseup', up);
+    const cancel = () => (tap.current = null);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', cancel);
+    return () => {
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel);
+    };
   }, []);
 
   const selectRow = useCallback(
     (r: number, e: React.MouseEvent) => {
-      e.preventDefault();
+      if (editRef.current) finishEdit('none');
       focusGrid();
       if (e.shiftKey) setActive({ r, c: cols.length - 1 });
       else {
@@ -498,7 +564,7 @@ export function DataGrid() {
         setActive({ r, c: cols.length - 1 });
       }
     },
-    [cols.length, focusGrid],
+    [cols.length, focusGrid, finishEdit],
   );
 
   // ---------- Column resize / reorder ----------
@@ -584,6 +650,7 @@ export function DataGrid() {
   }, [cols, study.subjects]);
 
   const stableCellDown = useEvent(onCellDown);
+  const stableCellUp = useEvent(onCellUp);
   const stableCellDouble = useEvent(onCellDouble);
   const stableSelectRow = useEvent(selectRow);
   const stableDelete = useEvent((ids: string[]) => deleteRows(ids));
@@ -592,11 +659,19 @@ export function DataGrid() {
   // Re-measure when switching studies
   useLayoutEffect(() => {
     virtualizer.measure();
-  }, [study.id, virtualizer]);
+  }, [study.id, virtualizer, rowH]);
 
   const items = virtualizer.getVirtualItems();
   const activeCol = cols[active.c];
   const activeId = `cell-${active.r}-${active.c}`;
+  const activeLabel = (() => {
+    const col = cols[active.c];
+    if (!col) return '';
+    const name = col.variable ? col.variable.name : 'Subject';
+    const subj = rows[active.r];
+    const v = subj ? displayValue(cellOf(subj, col.id)) : '';
+    return `${subj ? subj.label : 'New subject row'}, ${name}: ${v || 'empty'}`;
+  })();
 
   const editor =
     edit && activeCol ? (
@@ -618,6 +693,49 @@ export function DataGrid() {
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
+      <textarea
+        ref={sinkRef}
+        data-testid="grid-input"
+        aria-label={`Data grid. ${activeLabel}. Type to edit, arrows to move.`}
+        aria-roledescription="spreadsheet"
+        aria-controls="data-grid"
+        aria-activedescendant={edit ? undefined : activeId}
+        inputMode={coarse ? 'none' : undefined}
+        autoCapitalize="off"
+        autoCorrect="off"
+        autoComplete="off"
+        spellCheck={false}
+        rows={1}
+        tabIndex={0}
+        onKeyDown={onKeyDown}
+        onPaste={onPaste}
+        onCopy={(e) => {
+          if (editRef.current) return;
+          e.preventDefault();
+          e.clipboardData.setData('text/plain', selectionTSV());
+        }}
+        onCut={(e) => {
+          if (editRef.current) return;
+          e.preventDefault();
+          e.clipboardData.setData('text/plain', selectionTSV());
+          clearSelection();
+        }}
+        onInput={(e) => {
+          // Text that slipped past keydown (dead keys, IME, dictation, autocorrect) starts an edit
+          const el = e.currentTarget;
+          if ((e.nativeEvent as InputEvent).isComposing || !el.value) return;
+          const v = el.value;
+          el.value = '';
+          if (!editRef.current) startEdit('replace', v);
+        }}
+        onCompositionEnd={(e) => {
+          const el = e.currentTarget;
+          const v = el.value;
+          el.value = '';
+          if (v && !editRef.current) startEdit('replace', v);
+        }}
+        className="pointer-events-none absolute left-0 top-0 z-0 h-px w-px resize-none overflow-hidden border-0 bg-transparent p-0 text-[16px] opacity-0"
+      />
       {[...levels].map(([id, opts]) => (
         <datalist key={id} id={`levels-${id}`}>
           {opts.map((o) => (
@@ -631,28 +749,13 @@ export function DataGrid() {
         data-testid="grid-scroll"
       >
         <div
-          ref={gridRef}
+          id="data-grid"
           role="grid"
           aria-label={`${study.name} data`}
           aria-rowcount={rowCount + 1}
           aria-colcount={cols.length}
           aria-multiselectable
-          aria-activedescendant={edit ? undefined : activeId}
-          tabIndex={0}
-          onKeyDown={onKeyDown}
-          onPaste={onPaste}
-          onCopy={(e) => {
-            if (editRef.current || e.target !== e.currentTarget) return;
-            e.preventDefault();
-            e.clipboardData.setData('text/plain', selectionTSV());
-          }}
-          onCut={(e) => {
-            if (editRef.current || e.target !== e.currentTarget) return;
-            e.preventDefault();
-            e.clipboardData.setData('text/plain', selectionTSV());
-            clearSelection();
-          }}
-          className="outline-none"
+          className="select-none [-webkit-touch-callout:none]"
           style={{ minWidth: totalWidth }}
           data-testid="data-grid"
         >
@@ -660,7 +763,7 @@ export function DataGrid() {
           <div
             role="row"
             className="sticky top-0 z-30 grid"
-            style={{ gridTemplateColumns: template, height: HEAD_H }}
+            style={{ gridTemplateColumns: template, height: headH }}
           >
             <div className="sticky left-0 z-20 border-b border-r border-line bg-surface" />
             {cols.map((col) => (
@@ -706,7 +809,8 @@ export function DataGrid() {
                 <GridRow
                   key={subject?.id ?? 'spare'}
                   r={r}
-                  top={vi.start - HEAD_H}
+                  top={vi.start - headH}
+                  rowH={rowH}
                   subject={subject}
                   cols={cols}
                   template={template}
@@ -716,6 +820,7 @@ export function DataGrid() {
                   editor={active.r === r ? editor : null}
                   fences={fences}
                   onCellDown={stableCellDown}
+                  onCellUp={stableCellUp}
                   onCellEnter={onCellEnter}
                   onCellDouble={stableCellDouble}
                   onGutterDown={stableSelectRow}
@@ -738,6 +843,7 @@ export function DataGrid() {
 interface RowProps {
   r: number;
   top: number;
+  rowH: number;
   subject: Subject | null;
   cols: GridColumn[];
   template: string;
@@ -746,7 +852,8 @@ interface RowProps {
   activeC: number;
   editor: React.ReactNode;
   fences: Map<string, { lo: number; hi: number }>;
-  onCellDown: (r: number, c: number, e: React.MouseEvent) => void;
+  onCellDown: (r: number, c: number, e: React.PointerEvent) => void;
+  onCellUp: (r: number, c: number, e: React.PointerEvent) => void;
   onCellEnter: (r: number, c: number) => void;
   onCellDouble: () => void;
   onGutterDown: (r: number, e: React.MouseEvent) => void;
@@ -757,6 +864,7 @@ interface RowProps {
 const GridRow = memo(function GridRow({
   r,
   top,
+  rowH,
   subject,
   cols,
   template,
@@ -766,6 +874,7 @@ const GridRow = memo(function GridRow({
   editor,
   fences,
   onCellDown,
+  onCellUp,
   onCellEnter,
   onCellDouble,
   onGutterDown,
@@ -779,7 +888,7 @@ const GridRow = memo(function GridRow({
       role="row"
       aria-rowindex={r + 2}
       className={clsx('group/row absolute left-0 grid w-full', spare && 'text-fg-3')}
-      style={{ gridTemplateColumns: template, height: ROW_H, transform: `translateY(${top}px)` }}
+      style={{ gridTemplateColumns: template, height: rowH, transform: `translateY(${top}px)` }}
       data-testid={spare ? 'spare-row' : 'row'}
     >
       <div
@@ -787,7 +896,8 @@ const GridRow = memo(function GridRow({
           'sticky left-0 z-10 flex items-center justify-between border-b border-r border-line pl-2 pr-0.5 text-2xs tnum',
           rowSelected ? 'bg-accent-soft text-fg' : 'bg-surface text-fg-3',
         )}
-        onMouseDown={(e) => !spare && onGutterDown(r, e)}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={(e) => !spare && onGutterDown(r, e)}
       >
         <span>{spare ? '' : r + 1}</span>
         {!spare && (
@@ -796,8 +906,8 @@ const GridRow = memo(function GridRow({
               <button
                 type="button"
                 aria-label={`Row ${r + 1} actions`}
-                onMouseDown={(e) => e.stopPropagation()}
-                className="rounded p-0.5 text-fg-3 opacity-0 hover:bg-muted hover:text-fg focus-visible:opacity-100 group-hover/row:opacity-100 data-[state=open]:opacity-100"
+                onClick={(e) => e.stopPropagation()}
+                className="rounded p-0.5 text-fg-3 opacity-0 hover:bg-muted hover:text-fg focus-visible:opacity-100 group-hover/row:opacity-100 data-[state=open]:opacity-100 hoverless:p-1.5 hoverless:opacity-100"
               >
                 <MoreHorizontal size={13} />
               </button>
@@ -850,8 +960,11 @@ const GridRow = memo(function GridRow({
                 : selected && 'bg-[var(--sel)]',
               isActive && 'z-[11]',
             )}
-            onMouseDown={(e) => onCellDown(r, c, e)}
-            onMouseEnter={() => onCellEnter(r, c)}
+            onPointerDown={(e) => onCellDown(r, c, e)}
+            // Touch taps emit a compatibility mousedown that would blur the grid's keyboard target
+            onMouseDown={(e) => e.preventDefault()}
+            onPointerUp={(e) => onCellUp(r, c, e)}
+            onPointerEnter={(e) => e.pointerType === 'mouse' && onCellEnter(r, c)}
             onDoubleClick={onCellDouble}
             title={
               invalid
@@ -939,7 +1052,10 @@ function CellEditor({
       aria-label="Edit cell"
       data-testid="cell-editor"
       inputMode={isNum ? 'decimal' : undefined}
+      enterKeyHint="next"
       autoComplete="off"
+      autoCapitalize="off"
+      autoCorrect="off"
       spellCheck={false}
       onChange={(e) => onChange(e.target.value)}
       onBlur={() => onFinish('none')}
@@ -972,7 +1088,7 @@ function CellEditor({
         }
       }}
       className={clsx(
-        'absolute inset-0 h-full w-full bg-bg px-2.5 text-sm text-fg outline-none',
+        'absolute inset-0 h-full w-full bg-bg px-2.5 text-sm text-fg outline-none touch:text-base',
         isNum && 'text-right tnum',
       )}
     />

@@ -4,14 +4,69 @@ import * as Pop from '@radix-ui/react-popover';
 import * as Tip from '@radix-ui/react-tooltip';
 import clsx from 'clsx';
 import { Check, ChevronRight, X } from 'lucide-react';
-import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import {
+  createContext,
+  forwardRef,
+  useContext,
+  useRef,
+  useState,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+} from 'react';
 
 const floating =
   'z-50 rounded-lg border border-line bg-bg text-fg shadow-pop animate-fade-in outline-none';
 
 // ---------- Menu ----------
-export const Menu = DM.Root;
-export const MenuTrigger = DM.Trigger;
+/**
+ * Radix opens dropdowns on pointerdown, which on iPad means a scroll that starts on a header or
+ * chip pops a menu. These wrappers keep mouse behaviour and open on a real tap (click) for touch/pen.
+ */
+const MenuToggle = createContext<((fn: (o: boolean) => boolean) => void) | null>(null);
+
+export function Menu({
+  open: openProp,
+  onOpenChange,
+  defaultOpen,
+  ...p
+}: ComponentPropsWithoutRef<typeof DM.Root>) {
+  const [inner, setInner] = useState(defaultOpen ?? false);
+  const open = openProp ?? inner;
+  const set = (o: boolean) => {
+    setInner(o);
+    onOpenChange?.(o);
+  };
+  return (
+    <MenuToggle.Provider value={(fn) => set(fn(open))}>
+      <DM.Root open={open} onOpenChange={set} {...p} />
+    </MenuToggle.Provider>
+  );
+}
+
+export const MenuTrigger = forwardRef<
+  HTMLButtonElement,
+  ComponentPropsWithoutRef<typeof DM.Trigger>
+>(function MenuTrigger({ onPointerDown, onClick, ...p }, ref) {
+  const toggle = useContext(MenuToggle);
+  const pointer = useRef<string>('mouse');
+  return (
+    <DM.Trigger
+      ref={ref}
+      onPointerDown={(e) => {
+        onPointerDown?.(e);
+        pointer.current = e.pointerType;
+        // Skip Radix's pointerdown-open for touch; we open on click instead
+        if (e.pointerType !== 'mouse' && toggle) e.preventDefault();
+      }}
+      onClick={(e) => {
+        onClick?.(e);
+        if (pointer.current !== 'mouse' && toggle && e.detail > 0) toggle((o) => !o);
+        pointer.current = 'mouse';
+      }}
+      {...p}
+    />
+  );
+});
 export const MenuSub = DM.Sub;
 export const MenuRadioGroup = DM.RadioGroup;
 
@@ -29,7 +84,7 @@ export function MenuContent({ className, ...p }: ComponentPropsWithoutRef<typeof
 }
 
 const itemCls =
-  'relative flex h-7 cursor-default select-none items-center gap-2 rounded px-2 text-sm outline-none data-[disabled]:opacity-40 data-[highlighted]:bg-muted';
+  'relative flex h-7 touch:h-10 cursor-default select-none items-center gap-2 rounded px-2 text-sm outline-none data-[disabled]:opacity-40 data-[highlighted]:bg-muted';
 
 export function MenuItem({
   className,

@@ -3,6 +3,7 @@ import { DataView } from '@/features/grid/DataView';
 import { NewStudyDialog } from '@/features/onboarding/NewStudyDialog';
 import { Welcome } from '@/features/onboarding/Welcome';
 import { CommandPalette } from '@/features/shell/CommandPalette';
+import { ShortcutsDialog } from '@/features/shell/ShortcutsDialog';
 import { ToastHost } from '@/features/shell/Toast';
 import { TopBar } from '@/features/shell/TopBar';
 import { restoreBackup } from '@/store/actions';
@@ -46,6 +47,26 @@ export default function App() {
       const mod = e.metaKey || e.ctrlKey;
       if (!mod) return;
       const k = e.key.toLowerCase();
+      if (k === '.') {
+        // iPadOS convention: ⌘. = Escape (Magic Keyboard for iPad has no Esc key)
+        e.preventDefault();
+        e.stopPropagation();
+        const target = (document.activeElement as HTMLElement | null) ?? document.body;
+        target.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'Escape',
+            code: 'Escape',
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+        return;
+      }
+      if (k === '/') {
+        e.preventDefault();
+        useUi.getState().setShortcutsOpen(!useUi.getState().shortcutsOpen);
+        return;
+      }
       if (k === 'k') {
         e.preventDefault();
         useUi.getState().setPaletteOpen(!useUi.getState().paletteOpen);
@@ -59,8 +80,9 @@ export default function App() {
         else useApp.getState().undo();
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // capture: ⌘. must be translated before inputs/menus see it
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, []);
 
   // Drag a CSV anywhere onto the window to import
@@ -101,6 +123,7 @@ export default function App() {
       </div>
       <CommandPalette />
       <NewStudyDialog />
+      <ShortcutsDialog />
       {importOpen && (
         <Suspense fallback={null}>
           <ImportDialog />

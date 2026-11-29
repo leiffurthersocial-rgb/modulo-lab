@@ -6,6 +6,7 @@ import {
   Download,
   FileJson,
   FileSpreadsheet,
+  Keyboard,
   Loader2,
   Moon,
   Plus,
@@ -61,7 +62,7 @@ function StudySwitcher() {
       <MenuTrigger asChild>
         <button
           type="button"
-          className="flex h-7 max-w-[240px] items-center gap-1.5 rounded px-2 text-sm text-fg hover:bg-muted data-[state=open]:bg-muted"
+          className="flex h-7 touch:h-9 max-w-[240px] items-center gap-1.5 rounded px-2 text-sm text-fg hover:bg-muted data-[state=open]:bg-muted"
           aria-label="Switch study"
         >
           <span className="truncate font-medium">{study.name}</span>
@@ -193,7 +194,7 @@ export function TopBar() {
                   aria-selected={tab === t.id}
                   onClick={() => setTab(t.id)}
                   className={clsx(
-                    'relative h-7 rounded px-2.5 text-sm font-medium',
+                    'relative h-7 touch:h-9 rounded px-2.5 text-sm font-medium',
                     tab === t.id ? 'bg-muted text-fg' : 'text-fg-2 hover:text-fg',
                   )}
                 >
@@ -261,6 +262,15 @@ export function TopBar() {
             </Menu>
           </>
         )}
+        <Tooltip content={`Keyboard shortcuts  ${MOD}/`}>
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label="Keyboard shortcuts"
+            onClick={() => useUi.getState().setShortcutsOpen(true)}
+            icon={<Keyboard size={14} />}
+          />
+        </Tooltip>
         <Tooltip content="Toggle theme">
           <Button
             size="sm"

@@ -27,14 +27,17 @@ test('add subjects using only the keyboard', async ({ page }) => {
   await page.keyboard.press('Enter');
   // second variable via command palette
   await page.keyboard.press('ControlOrMeta+k');
+  await expect(page.getByPlaceholder(/Type a command/)).toBeFocused();
   await page.keyboard.type('Add variable');
+  // the palette's filter highlights the action before Enter, as a person would see
+  await expect(page.getByRole('option', { name: 'Add variable', selected: true })).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.locator('#var-name')).toBeFocused();
   await page.keyboard.type('Squat');
   await page.keyboard.press('Enter');
 
   // Grid has focus on the new column; go back one column and type rows
-  await expect(page.getByTestId('data-grid')).toBeFocused();
+  await expect(page.getByTestId('grid-input')).toBeFocused();
   await page.keyboard.press('ArrowLeft');
   for (let i = 0; i < 20; i++) {
     await page.keyboard.type(String(60 + i));

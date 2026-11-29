@@ -35,11 +35,9 @@ export async function backupAll() {
     `modulo-lab-backup-${date}.json`,
     'application/json',
   );
-  useApp
-    .getState()
-    .showToast({
-      message: `Backed up ${studies.length} ${studies.length === 1 ? 'study' : 'studies'}`,
-    });
+  useApp.getState().showToast({
+    message: `Backed up ${studies.length} ${studies.length === 1 ? 'study' : 'studies'}`,
+  });
 }
 
 export async function restoreBackup(file?: File | null) {

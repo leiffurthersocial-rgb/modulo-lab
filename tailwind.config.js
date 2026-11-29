@@ -28,6 +28,11 @@ export default {
       xl: ['24px', { lineHeight: '30px', letterSpacing: '-0.02em' }],
     },
     extend: {
+      screens: {
+        // Touch-first devices (iPad): bigger hit targets; no hover
+        touch: { raw: '(pointer: coarse)' },
+        hoverless: { raw: '(hover: none)' },
+      },
       colors: {
         bg: v('bg'),
         surface: v('surface'),

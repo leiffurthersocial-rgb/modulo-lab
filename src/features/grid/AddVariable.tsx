@@ -42,7 +42,13 @@ export function AddVariable({ onCreated }: { onCreated: (id: string) => void }) 
           <Plus size={15} />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-72" onCloseAutoFocus={(e) => e.preventDefault()}>
+      <PopoverContent
+        align="start"
+        className="w-72"
+        onCloseAutoFocus={(e) => e.preventDefault()}
+        // Programmatic focus moves (e.g. a closing dialog restoring focus) must not dismiss the form
+        onFocusOutside={(e) => e.preventDefault()}
+      >
         <form
           onSubmit={(e) => {
             e.preventDefault();

@@ -45,6 +45,12 @@
   #root {
     height: 100%;
   }
+  html {
+    /* no double-tap zoom / 300 ms delay on iPad; no grey tap flash */
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
   body {
     @apply bg-bg text-fg font-sans text-sm antialiased;
     font-feature-settings: 'cv11', 'ss01';

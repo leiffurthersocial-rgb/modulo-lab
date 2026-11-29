@@ -79,3 +79,13 @@ Hues are warm neutrals (OKLCH hue ≈ 75), with **one accent: ink blue**. Each t
 - **Statistics references.** The NIST StRD site couldn't be reached from the build environment. The tests use SciPy 1.18 reference values instead (`scripts/stats-reference.py`), which follow the same conventions as R. All 50+ statistical assertions agree to 1e-9 relative or better; Shapiro–Wilk agrees to 1e-6 in W.
 - **Added beyond the brief.** Kruskal–Wallis (the non-parametric pair to ANOVA), Hedges' g, and the rank-biserial effect size. **Not implemented:** the Wilcoxon signed-rank test for paired non-parametric comparisons.
 - **Performance.** Grid rows are memoised with stable callbacks. Outlier fences are cached per column by a cheap fingerprint, and footer stats are computed in a single pass. At 5,000 × 30 in a production build this gives about 15 ms per cursor move, under 80 ms per committed edit, and about 35 fps under an aggressive synthetic scroll.
+
+## iPad (touch + hardware keyboard)
+
+- **Keyboard and clipboard target.** The grid listens on a visually hidden `<textarea>`, not a focusable `<div>`. WebKit (every iPad browser, and desktop Safari) only fires `paste` on editable elements. `⌘C` puts the selection into the textarea as selected text, so the native copy works everywhere. `inputMode="none"` keeps the on-screen keyboard closed until a cell is actually edited. Text that slips past `keydown` (dead keys, IME, dictation) starts an edit instead of being lost. The textarea announces the active cell for screen readers.
+- **Pointer types.** The grid tells them apart. Mouse and trackpad select on press and drag to extend. Touch and Pencil select on a tap within an 8 px slop, so swipes scroll; tapping the active cell again edits it, the way Numbers does. The compatibility `mousedown` that follows a touch is cancelled so it can't blur the grid.
+- **Menus.** Radix dropdowns open on `pointerdown`, which pops menus at the start of a scroll. A thin wrapper (`ui/overlays.tsx`) keeps that for mouse and opens on a real tap for touch.
+- **`⌘.` is Esc** app-wide, the iPadOS convention, because the Magic Keyboard has no Esc key. `⌘/` opens a shortcut sheet.
+- **`(pointer: coarse)` and `(hover: none)` variants** (`touch:` / `hoverless:`) enlarge hit targets: 40 px rows, 36–40 px controls and menu items. They also reveal hover-only affordances and widen the column-resize handle.
+- **Focus.** The grid never steals focus while a dialog, popover or menu is open.
+- **Verification.** Tested with Chromium touch emulation (`e2e/ipad.spec.ts`). Real-device Safari still needs a manual check.

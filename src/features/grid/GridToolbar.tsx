@@ -15,7 +15,7 @@ function Chip({
   label: string;
 }) {
   return (
-    <span className="inline-flex h-6 items-center gap-1 rounded border border-line bg-surface pl-2 pr-0.5 text-xs text-fg-2">
+    <span className="inline-flex h-6 touch:h-8 items-center gap-1 rounded border border-line bg-surface pl-2 pr-0.5 text-xs text-fg-2">
       {children}
       <button
         type="button"
@@ -95,7 +95,7 @@ export function GridToolbar() {
             <MenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-6 items-center gap-1 rounded border border-dashed border-line px-2 text-xs text-fg-2 hover:border-line-strong hover:text-fg"
+                className="inline-flex h-6 touch:h-8 items-center gap-1 rounded border border-dashed border-line px-2 text-xs text-fg-2 hover:border-line-strong hover:text-fg"
               >
                 <Eye size={12} /> {hidden.length} hidden
               </button>
