@@ -62,6 +62,7 @@ test('add subjects using only the keyboard', async ({ page }) => {
 test('build a scatter chart with stats and export a 2x PNG', async ({ page }) => {
   await fresh(page);
   await page.getByTestId('start-example').click();
+  await page.getByTestId('example-create').click();
   await page.getByRole('tab', { name: 'Charts' }).click();
   await page.getByTestId('new-chart').first().click();
   await page.getByTestId('chip-x').click();
@@ -87,6 +88,7 @@ test('build a scatter chart with stats and export a 2x PNG', async ({ page }) =>
 test('export CSV', async ({ page }) => {
   await fresh(page);
   await page.getByTestId('start-example').click();
+  await page.getByTestId('example-create').click();
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
@@ -123,4 +125,20 @@ test('import CSV with column mapping', async ({ page }) => {
   await expect(page.getByRole('gridcell', { name: '42.5' })).toBeVisible();
   await expect(page.getByRole('columnheader', { name: /Age/ })).toHaveCount(0);
   await expect(page.getByTestId('grid-footer')).toContainText('n 2 · 40.25');
+});
+
+test('example picker: choose a dataset, size and no missing values', async ({ page }) => {
+  await fresh(page);
+  await page.getByTestId('start-example').click();
+  await page.getByTestId('example-powerlifting').click();
+  const opts = page.getByTestId('example-options');
+  await opts.getByRole('radio', { name: '60', exact: true }).click();
+  await opts.getByRole('switch', { name: 'Include missing values' }).click();
+  await page.getByLabel('Study name').fill('Meet without bomb-outs');
+  await page.getByTestId('example-create').click();
+  await expect(page.getByTestId('toast')).toContainText(
+    'Added “Meet without bomb-outs” · 60 subjects',
+  );
+  await expect(page.getByTestId('grid-footer')).toContainText('n 60');
+  await expect(page.getByTestId('grid-footer').getByText(/^n 60 · /)).toHaveCount(9); // all 9 variables complete
 });

@@ -22,6 +22,7 @@ test('iPad: tap to select, tap again to edit, keyboard entry, paste, menus by ta
   );
   await page.reload();
   await page.getByTestId('start-example').tap();
+  await page.getByTestId('example-create').tap();
 
   const cell = page.getByRole('gridcell', { name: '91.7' });
   expect((await cell.boundingBox())!.height).toBe(40); // taller touch rows

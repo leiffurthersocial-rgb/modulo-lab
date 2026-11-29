@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { DataView } from '@/features/grid/DataView';
+import { ExamplePicker } from '@/features/onboarding/ExamplePicker';
 import { NewStudyDialog } from '@/features/onboarding/NewStudyDialog';
 import { Welcome } from '@/features/onboarding/Welcome';
 import { CommandPalette } from '@/features/shell/CommandPalette';
@@ -124,6 +125,7 @@ export default function App() {
       <CommandPalette />
       <NewStudyDialog />
       <ShortcutsDialog />
+      <ExamplePicker />
       {importOpen && (
         <Suspense fallback={null}>
           <ImportDialog />

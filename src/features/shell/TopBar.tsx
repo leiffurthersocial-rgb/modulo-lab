@@ -53,7 +53,7 @@ function StudySwitcher() {
   const studies = useApp((s) => s.studies);
   const openStudy = useApp((s) => s.openStudy);
   const deleteStudy = useApp((s) => s.deleteStudy);
-  const createExample = useApp((s) => s.createExample);
+  const setExamplesOpen = useUi((s) => s.setExamplesOpen);
   const setNewStudyOpen = useUi((s) => s.setNewStudyOpen);
   const showToast = useApp((s) => s.showToast);
   if (!study) return null;
@@ -91,8 +91,8 @@ function StudySwitcher() {
         <MenuItem icon={<Plus size={13} />} onSelect={() => setNewStudyOpen(true)}>
           New study…
         </MenuItem>
-        <MenuItem icon={<RotateCcw size={13} />} onSelect={() => void createExample()}>
-          Add example study
+        <MenuItem icon={<RotateCcw size={13} />} onSelect={() => setExamplesOpen(true)}>
+          Add example study…
         </MenuItem>
         <MenuSeparator />
         <MenuItem

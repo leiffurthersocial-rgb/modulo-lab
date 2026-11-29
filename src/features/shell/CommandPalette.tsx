@@ -197,9 +197,9 @@ export function CommandPalette() {
                 </Item>
                 <Item
                   icon={<FlaskConical size={14} />}
-                  onSelect={run(() => void app().createExample())}
+                  onSelect={run(() => ui().setExamplesOpen(true), true)}
                 >
-                  Add example study
+                  Add example study…
                 </Item>
                 <Item icon={<Archive size={14} />} onSelect={run(() => void backupAll())}>
                   Backup all studies (JSON)

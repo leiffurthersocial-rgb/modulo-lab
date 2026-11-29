@@ -1,5 +1,4 @@
 import { FlaskConical, Plus, Upload } from 'lucide-react';
-import { useApp } from '@/store/useApp';
 import { useUi } from '@/store/useUi';
 import { Kbd } from '@/ui/controls';
 import { MOD } from '@/ui/icons';
@@ -41,7 +40,7 @@ function Option({
 }
 
 export function Welcome() {
-  const createExample = useApp((s) => s.createExample);
+  const setExamplesOpen = useUi((s) => s.setExamplesOpen);
   const setNewStudyOpen = useUi((s) => s.setNewStudyOpen);
   const openImport = useUi((s) => s.openImport);
   return (
@@ -57,9 +56,9 @@ export function Welcome() {
             primary
             testId="start-example"
             icon={<FlaskConical size={18} />}
-            title="Start with the example study"
-            body="14 lifters with bodyweight and squat 1RM, ready to chart."
-            onClick={() => void createExample()}
+            title="Start with an example"
+            body="Strength, sprint, sleep, powerlifting or real Olympic results, from 8 to 5,000 subjects."
+            onClick={() => setExamplesOpen(true)}
           />
           <Option
             testId="start-blank"

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { newStudy } from '@/model/defaults';
-import { exampleStudy } from '@/model/seed';
+import { buildSample, type SampleOptions } from '@/model/samples';
 import { toMeta, type Study, type StudyMeta } from '@/model/types';
 import { repository } from '@/persistence';
 
@@ -39,7 +39,11 @@ interface AppState {
   openStudy(id: string): Promise<void>;
   addStudy(study: Study, opts?: { open?: boolean }): Promise<void>;
   createBlank(name?: string): Promise<Study>;
-  createExample(): Promise<Study>;
+  /** Adds an example study from the catalog (default: the strength study). */
+  createExample(
+    sampleId?: string,
+    opts?: Partial<SampleOptions> & { name?: string },
+  ): Promise<Study>;
   deleteStudy(id: string): Promise<void>;
   /** Apply an update to the active study. Undoable by default; autosaves. */
   commit(fn: (s: Study) => Study, opts?: { undoable?: boolean }): void;
@@ -170,8 +174,9 @@ export const useApp = create<AppState>((set, get) => {
       return s;
     },
 
-    async createExample() {
-      const s = exampleStudy();
+    async createExample(sampleId = 'strength', opts = {}) {
+      const s = buildSample(sampleId, opts);
+      if (opts.name?.trim()) s.name = opts.name.trim();
       await get().addStudy(s);
       set({ tab: 'data' });
       return s;

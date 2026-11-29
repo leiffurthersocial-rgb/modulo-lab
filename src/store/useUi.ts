@@ -28,6 +28,7 @@ interface UiState {
   addVarOpen: boolean;
   newStudyOpen: boolean;
   shortcutsOpen: boolean;
+  examplesOpen: boolean;
   sidePanel: boolean;
   /** Incremented to ask the grid to take keyboard focus. */
   gridFocus: number;
@@ -39,6 +40,7 @@ interface UiState {
   setAddVarOpen(o: boolean): void;
   setNewStudyOpen(o: boolean): void;
   setShortcutsOpen(o: boolean): void;
+  setExamplesOpen(o: boolean): void;
   toggleSidePanel(): void;
   focusGrid(): void;
 }
@@ -51,6 +53,7 @@ export const useUi = create<UiState>((set, get) => ({
   addVarOpen: false,
   newStudyOpen: false,
   shortcutsOpen: false,
+  examplesOpen: false,
   sidePanel: true,
   gridFocus: 0,
   setTheme(theme) {
@@ -73,6 +76,7 @@ export const useUi = create<UiState>((set, get) => ({
   setAddVarOpen: (addVarOpen) => set({ addVarOpen }),
   setNewStudyOpen: (newStudyOpen) => set({ newStudyOpen }),
   setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
+  setExamplesOpen: (examplesOpen) => set({ examplesOpen }),
   toggleSidePanel: () => set((s) => ({ sidePanel: !s.sidePanel })),
   focusGrid: () => set((s) => ({ gridFocus: s.gridFocus + 1 })),
 }));

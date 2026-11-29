@@ -9,6 +9,8 @@ A calm, keyboard-first web app for entering, analysing and charting data from sm
 - **Stats**: descriptives, a Pearson/Spearman correlation heatmap (click a cell to open the scatter), linear regression with residuals, Welch / paired t-tests, Mann–Whitney, ANOVA, Kruskal–Wallis and Shapiro–Wilk with a Q–Q plot. Every result names the test used, gives n, and has a one-line interpretation.
 - **Import / export**: CSV import with column mapping (delimiter, decimal comma, header, types and units, new study or append, undo), CSV export, and JSON backup/restore.
 
+- **Example studies**: a picker with one real dataset (every Olympic 100 m final, 1896–2024) and five simulated ones: strength, grip-strength pilot, sprint training, sleep & reaction time, and a powerlifting meet. They range from 8 to 5,000 subjects. For each you can choose the size, include or drop missing values, keep the standard data or draw a new random sample, and add or skip the preset charts. Simulated data comes from realistic distributions with a fixed seed (`src/model/samples.ts`, checked in `samples.test.ts`).
+
 Everything runs in the browser and is stored in IndexedDB. No account, no backend and no telemetry.
 
 | | |
