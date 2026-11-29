@@ -7,11 +7,12 @@ export function formatP(p: number | null | undefined): string {
   return `p = ${p.toFixed(2)}`;
 }
 
+/** Fixed-digit number with a typographic minus sign (U+2212). */
 export function fmt(x: number | null | undefined, digits = 2): string {
   if (x === null || x === undefined || !Number.isFinite(x)) return '—';
   const a = Math.abs(x);
-  if (a !== 0 && (a < 10 ** -digits || a >= 1e6)) return x.toExponential(2);
-  return x.toFixed(digits);
+  const s = a !== 0 && (a < 10 ** -digits || a >= 1e6) ? x.toExponential(2) : x.toFixed(digits);
+  return s.replace(/^-/, '\u2212').replace('e-', 'e\u2212');
 }
 
 export const significant = (p: number, alpha = 0.05) => p < alpha;

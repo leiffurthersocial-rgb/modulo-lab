@@ -24,7 +24,8 @@ function embeddedFontCss(): Promise<string> {
 }
 
 export async function chartSvgString(study: Study, spec: ChartSpec, background: ExportBackground): Promise<{ svg: string; width: number; height: number }> {
-  const { svg, width, height } = renderChart(study, spec, { background });
+  const appDark = document.documentElement.classList.contains('dark');
+  const { svg, width, height } = renderChart(study, spec, { background, appDark });
   const css = await embeddedFontCss();
   if (css) {
     const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');

@@ -25,7 +25,7 @@ export const defaultStyle = (): ChartStyle => ({
   pointOpacity: 0.85,
   legend: 'top',
   fontSize: 12,
-  theme: 'light',
+  theme: 'auto',
   aspect: '4:3',
   width: 640,
 });

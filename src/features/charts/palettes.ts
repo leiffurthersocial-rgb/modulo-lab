@@ -35,13 +35,20 @@ export const PALETTES: PaletteDef[] = [
   },
 ];
 
-export function paletteColors(id: PaletteId, theme: ChartTheme): string[] {
+export function paletteColors(id: PaletteId, theme: Exclude<ChartTheme, 'auto'>): string[] {
   const p = PALETTES.find((x) => x.id === id) ?? PALETTES[0];
   if (theme !== 'dark') return p.colors;
-  // Lift near-black/greys so they read on a dark background
-  return p.colors.map((c) =>
-    c === '#000000' ? '#e5e3df' : id === 'mono' ? ['#ecebe8', '#b3aea5', '#8a857d', '#d4d0c9', '#6e6a63'][p.colors.indexOf(c)] : c,
-  );
+  // Lift dark hues, near-black and greys so they keep contrast on a dark background
+  const DARK_SWAP: Record<string, string> = {
+    '#0072B2': '#3d9be0',
+    '#000000': '#e5e3df',
+    '#4477AA': '#6f9bd1',
+    '#3d5fc4': '#7d95e6',
+    '#5a5852': '#b3aea5',
+    '#AA3377': '#cc5c9c',
+  };
+  if (id === 'mono') return ['#ecebe8', '#b3aea5', '#8a857d', '#d4d0c9', '#6e6a63'];
+  return p.colors.map((c) => DARK_SWAP[c] ?? c);
 }
 
 export interface ChartColors {
@@ -52,7 +59,7 @@ export interface ChartColors {
   rule: string;
 }
 
-export function themeColors(theme: ChartTheme): ChartColors {
+export function themeColors(theme: Exclude<ChartTheme, 'auto'>): ChartColors {
   if (theme === 'dark') return { bg: '#1c1b19', fg: '#ecebe8', muted: '#a19d95', grid: '#34322e', rule: '#57534d' };
   return { bg: '#ffffff', fg: '#23211e', muted: '#6b665e', grid: '#ebe8e2', rule: '#b9b4ab' };
 }

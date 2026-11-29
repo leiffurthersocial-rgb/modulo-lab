@@ -39,7 +39,8 @@ export interface Subject {
 export type ChartType = 'scatter' | 'line' | 'bar' | 'box' | 'violin' | 'histogram' | 'paired';
 
 export type PaletteId = 'okabe' | 'tol' | 'modulo' | 'mono';
-export type ChartTheme = 'light' | 'dark' | 'transparent';
+/** auto = follow the app theme on screen; exports default to light on white. */
+export type ChartTheme = 'auto' | 'light' | 'dark' | 'transparent';
 export type LegendPosition = 'top' | 'right' | 'bottom' | 'none';
 export type ErrorBarKind = 'sd' | 'sem' | 'ci95';
 export type AspectRatio = '4:3' | '16:9' | '1:1' | '3:2';

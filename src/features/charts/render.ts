@@ -19,6 +19,8 @@ const ASPECTS: Record<string, number> = { '4:3': 4 / 3, '16:9': 16 / 9, '1:1': 1
 export interface RenderOptions {
   /** Override the chart's background: export "white" / "transparent". */
   background?: 'theme' | 'white' | 'transparent';
+  /** Resolves the "auto" chart theme (on-screen preview follows the app theme). */
+  appDark?: boolean;
 }
 
 export interface RenderResult {
@@ -95,12 +97,15 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
   const st = spec.style;
   const W = Math.round(st.width);
   const H = Math.round(W / (ASPECTS[st.aspect] ?? 4 / 3));
-  const theme = st.theme;
+  const bgOverride = opts.background ?? 'theme';
+  // "auto" follows the app on screen; explicit white/transparent exports always use the light scheme
+  const theme =
+    st.theme === 'auto' ? (opts.appDark && bgOverride === 'theme' ? 'dark' : 'light') : st.theme;
   const c = themeColors(theme);
   const pal = paletteColors(st.palette, theme);
   const primary = pal[0];
   const fs = st.fontSize;
-  const bgMode = opts.background ?? 'theme';
+  const bgMode = bgOverride;
   const bg = bgMode === 'transparent' || (bgMode === 'theme' && theme === 'transparent') ? null : bgMode === 'white' ? '#ffffff' : c.bg;
 
   const root = el('svg', { xmlns: NS, width: W, height: H, viewBox: `0 0 ${W} ${H}`, 'font-family': FONT_FAMILY, role: 'img' });
@@ -283,7 +288,7 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
           strokeWidth: bg ? 0.5 : 0,
           title: (d: Datum) => `${d.label}: ${d.y}`,
         });
-      let yVals: number[] = [];
+      let yVals: number[];
       if (spec.type === 'bar') {
         const bars = cells.map((cl) => {
           const m = yv ? mean(cl.vals)! : cl.vals.length;

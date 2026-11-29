@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { memo, useLayoutEffect, useRef, useState } from 'react';
 import type { ChartSpec, Study } from '@/model/types';
+import { useUi } from '@/store/useUi';
 import { renderChart } from './render';
 
 /**
@@ -23,6 +24,8 @@ export const ChartCanvas = memo(function ChartCanvas({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [fitW, setFitW] = useState<number | null>(null);
+  useUi((s) => s.theme); // re-render on theme change
+  const appDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
   useLayoutEffect(() => {
     if (!fit || !ref.current) return;
     const host = ref.current;
@@ -35,7 +38,7 @@ export const ChartCanvas = memo(function ChartCanvas({
     if (!host || (fit && !fitW)) return;
     try {
       const s = fit && fitW ? { ...spec, style: { ...spec.style, width: fitW } } : spec;
-      const { svg } = renderChart(study, s);
+      const { svg } = renderChart(study, s, { appDark });
       svg.setAttribute('width', '100%');
       svg.removeAttribute('height');
       svg.style.display = 'block';
@@ -45,7 +48,7 @@ export const ChartCanvas = memo(function ChartCanvas({
     } catch (e) {
       host.textContent = `Could not draw chart: ${e instanceof Error ? e.message : String(e)}`;
     }
-  }, [study, spec, fit, fitW]);
+  }, [study, spec, fit, fitW, appDark]);
   const [w, h] = spec.style.aspect.split(':').map(Number);
   return (
     <div

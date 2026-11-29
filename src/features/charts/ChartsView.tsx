@@ -82,7 +82,7 @@ export default function ChartsView() {
                 c.id === spec?.id ? 'border-accent ring-2 ring-[var(--sel)]' : 'border-line hover:border-line-strong',
               )}
             >
-              <div className="pointer-events-none border-b border-line bg-white">
+              <div className="pointer-events-none border-b border-line">
                 <ChartCanvas study={study} spec={{ ...c, showStats: false, style: { ...c.style, title: '' } }} />
               </div>
               <div className="truncate px-2.5 py-1.5 text-xs font-medium text-fg">{c.name}</div>

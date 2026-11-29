@@ -20,7 +20,7 @@ export const DEFAULT_WIDTH: Record<GridColumn['type'], number> = {
 
 /** Default width: wide enough for the header (icon + name + unit + menu affordance). */
 export function autoWidth(v: Variable): number {
-  const header = 46 + v.name.length * 7.2 + (v.unit ? v.unit.length * 6.5 + 8 : 0);
+  const header = 54 + v.name.length * 7.6 + (v.unit ? v.unit.length * 7 + 8 : 0);
   return Math.round(Math.min(260, Math.max(DEFAULT_WIDTH[v.type], header)));
 }
 

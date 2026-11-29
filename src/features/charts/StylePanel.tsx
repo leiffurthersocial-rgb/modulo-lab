@@ -92,12 +92,13 @@ export function StylePanel({ spec, onChange }: { spec: ChartSpec; onChange: (s: 
             ))}
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-sm">Background</span>
+            <span className="text-sm">Theme</span>
             <Segmented<ChartTheme>
               ariaLabel="Chart theme"
               value={s.theme}
               onChange={(v) => onChange({ theme: v })}
               options={[
+                { value: 'auto', label: 'Auto', title: 'Follows the app theme; exports light' },
                 { value: 'light', label: 'Light' },
                 { value: 'dark', label: 'Dark' },
                 { value: 'transparent', label: 'None' },

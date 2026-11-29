@@ -1,5 +1,13 @@
 /** @type {import('tailwindcss').Config} */
-const v = (name) => `var(--${name})`;
+/** Token colour that also supports Tailwind opacity modifiers (e.g. bg-accent/40) via color-mix. */
+const v =
+  (name) =>
+  ({ opacityValue } = {}) =>
+    opacityValue === undefined || opacityValue === '1'
+      ? `var(--${name})`
+      : `color-mix(in oklch, var(--${name}) ${
+          isNaN(Number(opacityValue)) ? `calc(${opacityValue} * 100%)` : `${Math.round(Number(opacityValue) * 100)}%`
+        }, transparent)`;
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   darkMode: 'class',

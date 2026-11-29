@@ -6,7 +6,7 @@ import type { CellValue, Variable, VariableType } from './types';
  * accepted (so "82kg" is flagged invalid rather than silently truncated).
  */
 export function parseNumber(raw: string): number | null {
-  let s = raw.trim().replace(/[  \s]/g, '');
+  let s = raw.trim().replace(/[\u00a0\u202f\s]/g, '');
   if (s === '') return null;
   s = s.replace(/^\+/, '').replace(/^−/, '-');
   const hasComma = s.includes(',');
