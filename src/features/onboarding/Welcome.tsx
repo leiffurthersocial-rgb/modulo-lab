@@ -2,6 +2,7 @@ import { FlaskConical, Plus, Upload } from 'lucide-react';
 import { useUi } from '@/store/useUi';
 import { Kbd } from '@/ui/controls';
 import { MOD } from '@/ui/icons';
+import { LogoMark } from '@/features/shell/TopBar';
 
 function Option({
   icon,
@@ -46,7 +47,8 @@ export function Welcome() {
   return (
     <div className="flex flex-1 items-start justify-center overflow-auto px-4 pt-[12vh]">
       <div className="w-full max-w-md">
-        <h1 className="text-xl font-semibold text-fg">Welcome to Modulo Lab</h1>
+        <LogoMark size={40} />
+        <h1 className="mt-4 text-xl font-semibold text-fg">Welcome to Modulo Lab</h1>
         <p className="mt-1.5 text-base text-fg-2">
           Enter data from small studies, see it charted instantly, and run the right test, all on
           your device.

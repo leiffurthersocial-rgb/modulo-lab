@@ -33,17 +33,29 @@ import {
   Tooltip,
 } from '@/ui/overlays';
 
+/** The mark: an "M" drawn as a sparkline, i.e. a line chart that spells the name. */
+export function LogoMark({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
+      <rect width="32" height="32" rx="8" fill="var(--accent)" />
+      <path
+        d="M7.5 22.5 L11.75 10.5 L16 18.5 L20.25 10.5 L24.5 22.5"
+        fill="none"
+        stroke="var(--accent-fg)"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function Logo() {
   return (
     <div className="flex items-center gap-2 pr-1" aria-label="Modulo Lab">
-      <svg width="20" height="20" viewBox="0 0 32 32" aria-hidden>
-        <rect width="32" height="32" rx="7" fill="var(--accent)" />
-        <circle cx="11" cy="20" r="3" fill="var(--accent-fg)" />
-        <circle cx="16" cy="14" r="3" fill="var(--accent-fg)" opacity=".8" />
-        <circle cx="22" cy="10" r="3" fill="var(--accent-fg)" opacity=".6" />
-      </svg>
-      <span className="hidden whitespace-nowrap text-sm font-semibold tracking-tight lg:inline">
-        Modulo Lab
+      <LogoMark />
+      <span className="hidden whitespace-nowrap text-sm tracking-tight lg:inline">
+        <span className="font-semibold">Modulo</span> <span className="text-fg-2">Lab</span>
       </span>
     </div>
   );
