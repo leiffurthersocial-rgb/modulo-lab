@@ -183,3 +183,57 @@ test('PDF report download', async ({ page }) => {
   expect(pdf.length).toBeGreaterThan(50_000); // includes chart images
   await download.saveAs('test-results/report.pdf');
 });
+
+test('multiple trials per subject, counted per trial or per person, with groups', async ({
+  page,
+}) => {
+  await fresh(page);
+  await page.getByTestId('start-blank').click();
+  await page.keyboard.type('Reflex week');
+  await page.keyboard.press('Enter');
+  // A measurement with 5 trials, summary = mean
+  await expect(page.locator('#var-name')).toBeFocused();
+  await page.keyboard.type('Reflex');
+  await page.getByLabel('Trials per subject').fill('5');
+  await page.getByRole('button', { name: 'Add 5 trials' }).click();
+  await expect(page.getByRole('columnheader', { name: /T5/ })).toBeVisible();
+  // Jovan did 5 trials, Robin 2 (he skipped T2); subject name first, then trials across
+  const grid = page.getByTestId('grid-input');
+  await grid.focus();
+  await page.keyboard.press('ControlOrMeta+ArrowLeft');
+  for (const [name, trials] of [
+    ['Jovan', ['250', '240', '238', '230', '226']],
+    ['Robin', ['262', '', '255']],
+  ] as const) {
+    await page.keyboard.type(name);
+    for (const t of trials) {
+      await page.keyboard.press('Tab');
+      if (t) await page.keyboard.type(t);
+    }
+    await page.keyboard.press('Enter');
+  }
+  await expect(page.getByTestId('row')).toHaveCount(2);
+  await expect(page.getByTestId('trial-unit')).toContainText('Each trial (7)');
+  await expect(page.getByTestId('trial-unit')).toContainText('Per person (2)');
+  // Groups: alternate assignment → Jovan Control, Robin Training
+  await page.getByTestId('assign-groups-open').click();
+  await page.getByRole('radio', { name: 'Alternate in row order' }).click();
+  await page.getByTestId('groups-apply').click();
+  await expect(page.getByRole('gridcell', { name: 'Training' })).toBeVisible();
+  // Stats: each trial counts by default (n = 5 + 2), per person gives n = 1 + 1
+  await page.getByRole('tab', { name: 'Stats' }).click();
+  await expect(page.getByTestId('trial-unit-note')).toContainText('7 trials from 2 people');
+  await expect(page.getByTestId('descriptives')).toContainText('Reflex');
+  await expect(page.getByTestId('descriptives').getByRole('row', { name: /Reflex/ })).toContainText(
+    '7',
+  );
+  await page
+    .getByTestId('trial-unit')
+    .getByRole('radio', { name: /Per person/ })
+    .click();
+  await expect(page.getByTestId('trial-unit-note')).toHaveCount(0);
+  // per-person means: Jovan 236.8, Robin 258.5 → mean 247.65
+  await expect(page.getByTestId('descriptives').getByRole('row', { name: /Reflex/ })).toContainText(
+    '247.65',
+  );
+});

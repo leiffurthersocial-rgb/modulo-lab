@@ -17,6 +17,7 @@ import {
   Sigma,
   Table,
   Upload,
+  Users,
 } from 'lucide-react';
 import { useRef, type ReactNode } from 'react';
 import {
@@ -162,6 +163,12 @@ export function CommandPalette() {
                     }, true)}
                   >
                     Add subject (form)
+                  </Item>
+                  <Item
+                    icon={<Users size={14} />}
+                    onSelect={run(() => ui().setGroupsOpen(true), true)}
+                  >
+                    Assign groups (control / training)…
                   </Item>
                   <Item icon={<LineChart size={14} />} onSelect={run(() => createChart())}>
                     New chart

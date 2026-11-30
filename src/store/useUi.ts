@@ -29,6 +29,7 @@ interface UiState {
   newStudyOpen: boolean;
   shortcutsOpen: boolean;
   examplesOpen: boolean;
+  groupsOpen: boolean;
   reportOpen: boolean;
   /** Subject form: add a new subject, or edit one by id. */
   subjectForm: { mode: 'new' } | { mode: 'edit'; id: string } | null;
@@ -44,6 +45,7 @@ interface UiState {
   setNewStudyOpen(o: boolean): void;
   setShortcutsOpen(o: boolean): void;
   setExamplesOpen(o: boolean): void;
+  setGroupsOpen(o: boolean): void;
   setReportOpen(o: boolean): void;
   setSubjectForm(f: UiState['subjectForm']): void;
   toggleSidePanel(): void;
@@ -59,6 +61,7 @@ export const useUi = create<UiState>((set, get) => ({
   newStudyOpen: false,
   shortcutsOpen: false,
   examplesOpen: false,
+  groupsOpen: false,
   reportOpen: false,
   subjectForm: null,
   sidePanel: true,
@@ -84,6 +87,7 @@ export const useUi = create<UiState>((set, get) => ({
   setNewStudyOpen: (newStudyOpen) => set({ newStudyOpen }),
   setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
   setExamplesOpen: (examplesOpen) => set({ examplesOpen }),
+  setGroupsOpen: (groupsOpen) => set({ groupsOpen }),
   setReportOpen: (reportOpen) => set({ reportOpen }),
   setSubjectForm: (subjectForm) => set({ subjectForm }),
   toggleSidePanel: () => set((s) => ({ sidePanel: !s.sidePanel })),

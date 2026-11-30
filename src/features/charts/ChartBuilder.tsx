@@ -3,6 +3,7 @@ import { ChevronDown, Download } from 'lucide-react';
 import { useState } from 'react';
 import { upsertChart } from '@/model/ops';
 import type { ChartSpec, ChartStyle, ChartType, ErrorBarKind, Study } from '@/model/types';
+import { analysisStudy } from '@/model/trials';
 import { useApp } from '@/store/useApp';
 import { Button, Segmented, Switch } from '@/ui/controls';
 import { TypeIcon } from '@/ui/icons';
@@ -238,8 +239,10 @@ export function ChartBuilder({
   const save = (next: ChartSpec) => commit((s) => upsertChart(s, next));
   const setStyle = (patch: Partial<ChartStyle>) =>
     save({ ...spec, style: { ...spec.style, ...patch } });
-  const xType = varById(study, spec.x)?.type ?? null;
-  const yType = varById(study, spec.y)?.type ?? null;
+  // X / Y / Group pick from the data as analysed (each trial or per person); time points use stored columns
+  const astudy = analysisStudy(study);
+  const xType = varById(astudy, spec.x)?.type ?? null;
+  const yType = varById(astudy, spec.y)?.type ?? null;
   const typeLabel = CHART_TYPES.find((t) => t.id === spec.type)?.label;
 
   return (
@@ -256,31 +259,31 @@ export function ChartBuilder({
       ) : (
         <>
           <VarChip
-            study={study}
+            study={astudy}
             label="X"
             testId="chip-x"
             value={spec.x}
             allowNone
-            onChange={(id) => save(rebind(study, spec, { x: id }))}
+            onChange={(id) => save(rebind(astudy, spec, { x: id }))}
           />
           <VarChip
-            study={study}
+            study={astudy}
             label="Y"
             testId="chip-y"
             value={spec.y}
             allowNone
-            onChange={(id) => save(rebind(study, spec, { y: id }))}
+            onChange={(id) => save(rebind(astudy, spec, { y: id }))}
           />
         </>
       )}
       <VarChip
-        study={study}
+        study={astudy}
         label="Group"
         testId="chip-group"
         value={spec.group}
         allowNone
         onlyCategory
-        onChange={(id) => save(rebind(study, spec, { group: id }))}
+        onChange={(id) => save(rebind(astudy, spec, { group: id }))}
       />
       <Chip label="Type" value={typeLabel} testId="chip-type">
         <MenuRadioGroup

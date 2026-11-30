@@ -1,5 +1,6 @@
 /** Chart data preparation, validity rules and the stats overlay. Pure (no DOM). */
 import { suggestChartType } from '@/model/defaults';
+import { analysisStudy, hasTrialGroups, trialUnitOf, unitSummary } from '@/model/trials';
 import { categoryKey, dateMs, numeric, variableLabel } from '@/model/values';
 import {
   SUBJECT_COLUMN,
@@ -165,7 +166,17 @@ export interface ChartStats {
 }
 
 /** The inline stats overlay for a chart (r, R², p, n; or the group test). */
-export function chartStats(study: Study, spec: ChartSpec): ChartStats | null {
+export function chartStats(rawStudy: Study, spec: ChartSpec): ChartStats | null {
+  const study = spec.type === 'trajectory' ? rawStudy : analysisStudy(rawStudy);
+  const res = chartStatsInner(study, spec);
+  if (res && rawStudy !== study && trialUnitOf(rawStudy) === 'trial' && hasTrialGroups(rawStudy)) {
+    const u = unitSummary(rawStudy);
+    res.detail += ` Each trial counted as one observation (${u.trials} trials from ${u.people} people); trials from one person are not independent.`;
+  }
+  return res;
+}
+
+function chartStatsInner(study: Study, spec: ChartSpec): ChartStats | null {
   const data = chartData(study, spec);
   const xv = varById(study, spec.x);
   const yv = varById(study, spec.y);
@@ -259,6 +270,14 @@ export function chartStats(study: Study, spec: ChartSpec): ChartStats | null {
 
 /** Sensible default time points: series-like names, else the first numeric variables. */
 export function defaultSeries(study: Study): string[] {
+  // A trial group's T1…Tn are the natural time points
+  const group = study.variables.find((v) => v.trialSummary);
+  if (group) {
+    const trials = study.variables
+      .filter((v) => v.trialOf === group.id)
+      .sort((a, b) => (a.trialIndex ?? 0) - (b.trialIndex ?? 0));
+    if (trials.length >= 2) return trials.map((v) => v.id);
+  }
   const nums = study.variables.filter((v) => v.type === 'number' && !v.hidden);
   const series = nums.filter((v) =>
     /(week|wk|day|month|time|t\d|visit|pre|mid|post|baseline|follow)/i.test(v.name),

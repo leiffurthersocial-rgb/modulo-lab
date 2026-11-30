@@ -29,6 +29,7 @@ import {
   tQuantile,
   tukeyFences,
 } from '@/stats';
+import { analysisStudy } from '@/model/trials';
 import { axisLabel, chartData, chartStats, levels, varById, type Datum } from './chartData';
 import { paletteColors, SYMBOLS, themeColors } from './palettes';
 
@@ -132,6 +133,9 @@ function domainFor(
 }
 
 export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions = {}): RenderResult {
+  // Trial studies: analyse each trial (default) or one value per person, per the study's setting
+  // (trajectories plot the individual trial columns themselves, so they use the stored layout)
+  if (spec.type !== 'trajectory') study = analysisStudy(study);
   const st = spec.style;
   const W = Math.round(st.width);
   const H = Math.round(W / (ASPECTS[st.aspect] ?? 4 / 3));
@@ -843,7 +847,14 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
       const seriesVars = (spec.series ?? [])
         .map((id) => study.variables.find((v) => v.id === id))
         .filter((v): v is NonNullable<typeof v> => !!v && v.type === 'number');
-      const times = seriesVars.map((v) => v.name);
+      // One trial group (Reaction T1…T7): label ticks "T1…T7" and name the measurement on the axis
+      const oneGroup =
+        seriesVars.length > 1 &&
+        seriesVars.every((v) => v.trialOf && v.trialOf === seriesVars[0].trialOf);
+      const groupName = oneGroup
+        ? study.variables.find((v) => v.id === seriesVars[0].trialOf)?.name
+        : undefined;
+      const times = seriesVars.map((v) => (oneGroup ? `T${v.trialIndex}` : v.name));
       if (seriesVars.length < 2) {
         empty = 'Pick 2+ time points';
         break;
@@ -854,7 +865,7 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
             id: subj.id,
             label: subj.label,
             g: rows[i].g,
-            t: v.name,
+            t: oneGroup ? `T${v.trialIndex}` : v.name,
             v: typeof subj.values[v.id] === 'number' ? (subj.values[v.id] as number) : null,
           }))
           .filter((d): d is typeof d & { v: number } => d.v !== null),
@@ -935,7 +946,12 @@ export function renderChart(study: Study, spec: ChartSpec, opts: RenderOptions =
       );
       const units = [...new Set(seriesVars.map((v) => v.unit).filter(Boolean))];
       const eLabel = spec.errorBar === 'ci95' ? '95% CI' : spec.errorBar.toUpperCase();
-      xScale = { label: st.xLabel.trim() || null, type: 'point', domain: times, padding: 0.3 };
+      xScale = {
+        label: st.xLabel.trim() || (groupName ? `${groupName} trial` : null),
+        type: 'point',
+        domain: times,
+        padding: 0.3,
+      };
       yScale = {
         label:
           st.yLabel.trim() ||

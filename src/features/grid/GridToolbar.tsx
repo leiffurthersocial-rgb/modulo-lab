@@ -1,4 +1,5 @@
-import { ArrowDown, ArrowUp, Eye, FilePlus2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Eye, FilePlus2, Users, X } from 'lucide-react';
+import { TrialUnitSwitch } from './TrialUnitSwitch';
 import { useEffect, useState } from 'react';
 import { renameStudy, updateVariable } from '@/model/ops';
 import { SUBJECT_COLUMN } from '@/model/types';
@@ -99,6 +100,15 @@ export function GridToolbar() {
         >
           <FilePlus2 size={12} /> Add subject
         </button>
+        <button
+          type="button"
+          onClick={() => useUi.getState().setGroupsOpen(true)}
+          className="inline-flex h-6 items-center gap-1 rounded border border-line px-2 text-xs text-fg-2 hover:border-line-strong hover:text-fg touch:h-8"
+          data-testid="assign-groups-open"
+        >
+          <Users size={12} /> Groups…
+        </button>
+        <TrialUnitSwitch compact />
         {hidden.length > 0 && (
           <Menu>
             <MenuTrigger asChild>

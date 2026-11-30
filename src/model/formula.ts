@@ -294,6 +294,17 @@ export const FUNCTIONS: Record<string, FnDef> = {
       return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null;
     },
   },
+  median: {
+    min: 1,
+    max: Infinity,
+    doc: 'median(a, b, …): median of present values',
+    run: (a) => {
+      const v = present(a).sort((x, y) => x - y);
+      if (!v.length) return null;
+      const h = (v.length - 1) / 2;
+      return (v[Math.floor(h)] + v[Math.ceil(h)]) / 2;
+    },
+  },
   count: {
     min: 1,
     max: Infinity,

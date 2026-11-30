@@ -24,8 +24,8 @@ describe('sample catalog', () => {
     expect(new Set(s.subjects.map((x) => x.label)).size).toBe(s.subjects.length); // unique IDs
     expect(s.charts.length).toBeGreaterThan(0);
     for (const c of s.charts) {
-      for (const id of [c.x, c.y, c.group])
-        if (id) expect(s.variables.some((v) => v.id === id)).toBe(true);
+      for (const id of [c.x, c.y, c.group, ...(c.series ?? [])])
+        if (id && !id.startsWith('__')) expect(s.variables.some((v) => v.id === id)).toBe(true);
     }
   });
 

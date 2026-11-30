@@ -23,6 +23,8 @@ import {
   type Descriptives,
 } from '@/stats';
 import { createChart } from '@/store/actions';
+import { analysisStudy, hasTrialGroups, TRIAL_COL, trialUnitOf, unitSummary } from '@/model/trials';
+import { TrialUnitSwitch } from '@/features/grid/TrialUnitSwitch';
 import { useApp } from '@/store/useApp';
 import { Button, EmptyState, Segmented } from '@/ui/controls';
 import { Assumption, Card, Empty, Interpretation, KV, PlotHost, Select } from './parts';
@@ -57,9 +59,15 @@ const plotStyle = {
 };
 
 export default function StatsView() {
-  const study = useApp((s) => s.study)!;
+  const raw = useApp((s) => s.study)!;
+  // Trial studies: every trial is an observation (default) or one summary value per person
+  const study = analysisStudy(raw);
+  const perTrial = hasTrialGroups(raw) && trialUnitOf(raw) === 'trial';
+  const units = unitSummary(raw);
   const [section, setSection] = useState<Section>('descriptives');
-  const nums = study.variables.filter((v) => v.type === 'number');
+  // The synthetic trial number is only meaningful as a predictor (regression), not as an outcome
+  const allNums = study.variables.filter((v) => v.type === 'number');
+  const nums = allNums.filter((v) => v.id !== TRIAL_COL);
   const catsVars = study.variables.filter((v) => v.type === 'category' || v.type === 'text');
 
   if (!nums.length) {
@@ -81,15 +89,29 @@ export default function StatsView() {
             onChange={setSection}
             options={SECTIONS}
           />
-          <span className="text-xs text-fg-3">
-            Missing values are excluded pairwise; n is shown for every result.
+          <span className="flex flex-wrap items-center gap-3">
+            <TrialUnitSwitch />
+            <span className="text-xs text-fg-3">
+              Missing values are excluded pairwise; n is shown for every result.
+            </span>
           </span>
         </div>
+        {perTrial && (
+          <p
+            className="-mt-2 mb-4 rounded border border-line bg-surface px-3 py-2 text-xs text-fg-2"
+            data-testid="trial-unit-note"
+          >
+            Counting each trial as one observation: {units.trials} trials from {units.people}{' '}
+            people. Trials from the same person aren’t independent, so p-values can look more
+            convincing than they are. For group comparisons switch to{' '}
+            <span className="font-medium text-fg">Per person</span> for the safer analysis.
+          </p>
+        )}
         {section === 'descriptives' && (
           <DescriptivesSection study={study} nums={nums} cats={catsVars} />
         )}
         {section === 'correlation' && <CorrelationSection study={study} nums={nums} />}
-        {section === 'regression' && <RegressionSection study={study} nums={nums} />}
+        {section === 'regression' && <RegressionSection study={study} nums={allNums} />}
         {section === 'groups' && <GroupsSection study={study} nums={nums} cats={catsVars} />}
         {section === 'categories' && <CategoricalSection study={study} cats={catsVars} />}
         {section === 'normality' && <NormalitySection study={study} nums={nums} />}
@@ -380,8 +402,15 @@ function CorrelationSection({ study, nums }: { study: Study; nums: Variable[] })
 // ---------- Regression ----------
 
 function RegressionSection({ study, nums }: { study: Study; nums: Variable[] }) {
-  const [x, setX] = useState<string | null>(nums[0]?.id ?? null);
-  const [y, setY] = useState<string | null>(nums[1]?.id ?? nums[0]?.id ?? null);
+  // Trial studies (each trial counted): default to "does it change over trials?" = Y ~ Trial
+  const trialX = nums.find((v) => v.id === TRIAL_COL);
+  const trialY = nums.find((v) => v.trialSummary);
+  const defX = (trialX && trialY ? trialX : nums[0])?.id ?? null;
+  const defY = (trialX && trialY ? trialY : (nums[1] ?? nums[0]))?.id ?? null;
+  const [xSel, setX] = useState<string | null>(defX);
+  const [ySel, setY] = useState<string | null>(defY);
+  const x = xSel && nums.some((v) => v.id === xSel) ? xSel : defX;
+  const y = ySel && nums.some((v) => v.id === ySel) ? ySel : defY;
   const xv = nums.find((v) => v.id === x);
   const yv = nums.find((v) => v.id === y);
   const res = useMemo(
@@ -516,12 +545,20 @@ function GroupsSection({
   const [mode, setMode] = useState<'between' | 'paired' | 'repeated'>(
     catVars.length ? 'between' : 'paired',
   );
-  const [outcome, setOutcome] = useState<string | null>(
-    nums[nums.length > 1 ? nums.length - 1 : 0]?.id ?? null,
-  );
-  const [group, setGroup] = useState<string | null>(catVars[0]?.id ?? null);
-  const [a, setA] = useState<string | null>(nums[nums.length - 2]?.id ?? nums[0]?.id ?? null);
-  const [b, setB] = useState<string | null>(nums[nums.length - 1]?.id ?? null);
+  // Selections fall back to defaults when their column disappears (e.g. after switching how
+  // trials are counted). Default outcome: a trial measurement if there is one.
+  const defOutcome =
+    (nums.find((v) => v.trialSummary) ?? nums[nums.length > 1 ? nums.length - 1 : 0])?.id ?? null;
+  const [outcomeSel, setOutcome] = useState<string | null>(defOutcome);
+  const [groupSel, setGroup] = useState<string | null>(catVars[0]?.id ?? null);
+  const [aSel, setA] = useState<string | null>(nums[nums.length - 2]?.id ?? nums[0]?.id ?? null);
+  const [bSel, setB] = useState<string | null>(nums[nums.length - 1]?.id ?? null);
+  const valid = (id: string | null, list: Variable[], fallback: string | null) =>
+    id && list.some((v) => v.id === id) ? id : fallback;
+  const outcome = valid(outcomeSel, nums, defOutcome);
+  const group = valid(groupSel, catVars, catVars[0]?.id ?? null);
+  const a = valid(aSel, nums, nums[nums.length - 2]?.id ?? nums[0]?.id ?? null);
+  const b = valid(bSel, nums, nums[nums.length - 1]?.id ?? null);
 
   return (
     <div className="space-y-4">

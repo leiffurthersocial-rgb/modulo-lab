@@ -14,6 +14,8 @@ import {
   wilcoxonSignedRank,
 } from '@/stats';
 import { createChart } from '@/store/actions';
+import { useApp } from '@/store/useApp';
+import { defaultSeries } from '@/features/charts/chartData';
 import { Button, Segmented } from '@/ui/controls';
 import { Assumption, Card, Empty, Interpretation, KV, Select } from './parts';
 
@@ -121,14 +123,15 @@ export function WilcoxonCard({ study, a, b }: { study: Study; a: Variable; b: Va
 
 // ---------- Repeated measures (3+ time points) ----------
 
-export function RepeatedSection({ study, nums }: { study: Study; nums: Variable[] }) {
-  const guess = useMemo(() => {
-    // Default: variables that look like a series (Week 0, Week 4, … / pre, mid, post)
-    const series = nums.filter((v) =>
-      /(week|wk|day|month|time|t\d|visit|pre|mid|post|baseline)/i.test(v.name),
-    );
-    return (series.length >= 2 ? series : nums.slice(0, 3)).map((v) => v.id);
-  }, [nums]);
+export function RepeatedSection(_: { study: Study; nums: Variable[] }) {
+  // Repeated measures always use the stored columns (incl. trial columns T1…Tn), whatever the
+  // study's "count each trial / per person" setting.
+  const study = useApp((s) => s.study)!;
+  const nums = useMemo(
+    () => study.variables.filter((v) => v.type === 'number' && !v.trialSummary),
+    [study.variables],
+  );
+  const guess = useMemo(() => defaultSeries(study), [study]);
   const [ids, setIds] = useState<string[]>(guess);
   const chosen = nums.filter((v) => ids.includes(v.id));
   const cols = chosen.map((v) => col(study, v.id));
@@ -255,8 +258,10 @@ export function RepeatedSection({ study, nums }: { study: Study; nums: Variable[
 // ---------- Categorical association ----------
 
 export function CategoricalSection({ study, cats }: { study: Study; cats: Variable[] }) {
-  const [a, setA] = useState<string | null>(cats[0]?.id ?? null);
-  const [b, setB] = useState<string | null>(cats[1]?.id ?? null);
+  const [aSel, setA] = useState<string | null>(cats[0]?.id ?? null);
+  const [bSel, setB] = useState<string | null>(cats[1]?.id ?? null);
+  const a = aSel && cats.some((v) => v.id === aSel) ? aSel : (cats[0]?.id ?? null);
+  const b = bSel && cats.some((v) => v.id === bSel) ? bSel : (cats[1]?.id ?? null);
   const av = cats.find((v) => v.id === a);
   const bv = cats.find((v) => v.id === b);
   const tab = useMemo(

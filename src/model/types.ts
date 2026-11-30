@@ -22,6 +22,11 @@ export interface Variable {
    * recomputed on every change and cannot be edited by hand.
    */
   formula?: string;
+  /** Trial (attempt) column: id of its summary variable, and its 1-based number. */
+  trialOf?: string;
+  trialIndex?: number;
+  /** Summary of a trial group (its formula is generated from the trials; see model/trials.ts). */
+  trialSummary?: 'max' | 'min' | 'mean' | 'median' | 'last';
 }
 
 /**
@@ -141,6 +146,11 @@ export interface Study {
   variables: Variable[];
   subjects: Subject[];
   charts: ChartSpec[];
+  /**
+   * With trial groups: how analyses count data. 'trial' (default) = every trial is one observation;
+   * 'person' = one value per subject (the trial group's summary). See model/trials.ts analysisStudy.
+   */
+  trialUnit?: 'trial' | 'person';
 }
 
 export interface StudyMeta {

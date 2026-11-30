@@ -98,3 +98,16 @@ Hues are warm neutrals (OKLCH hue ≈ 75), with **one accent: ink blue**. Each t
 - **χ² test.** Yates continuity correction is applied for 2×2 tables (R's default). Fisher's exact test is shown for 2×2 tables, and the interpretation uses it when expected counts are small.
 - **PDF.** jsPDF is loaded on demand (≈130 KB gzip). Text uses the built-in Helvetica, so the few non-Latin symbols are spelled out (η² → eta², χ² → chi²). Charts are embedded as 2× PNGs from the same renderer as the preview. Headings stay with the block that follows them.
 - **Subject form.** An alternative to the grid for touch devices. Calculated columns are excluded and recompute after saving.
+
+## Multiple trials and analysis unit
+
+- **Storage stays one row per subject.** A trial group is T1…Tn number columns (`trialOf`, `trialIndex`) plus a summary column (`trialSummary`) whose formula is generated (`mean(...)`, `max(...)`, `coalesce(Tn,…)` for _last_). `syncTrials` keeps names, numbering and the formula consistent on every change. Unequal attempt counts are just missing trials.
+- **The analysis unit is a study setting** (`trialUnit`, default `'trial'`, which is what the user asked for). `analysisStudy()` builds the view that charts, stats and the report use:
+  - _each trial_: one row per subject × trial; the summary column holds that trial's value; _Trial_ and _Person_ columns are added; person-level values repeat on each row.
+  - _per person_: one row per subject, using the summary column.
+
+  The same variable id works in both modes, so one switch flips every chart and test.
+
+- **Being honest about pseudo-replication.** Counting trials as observations inflates n and makes p-values look better than they are. Stats shows a short note and offers _Per person_; chart and report captions state how data was counted. With the example data the group test gives p = 0.03 per trial vs p = 0.06 per person.
+- **Trajectory charts and repeated-measures tests** always use the stored trial columns (T1…Tn as time points).
+- **Group assignment** is random but balanced: each next subject goes to the currently smallest group, with a shuffled order and a reproducible seed. Alternating assignment follows row order.

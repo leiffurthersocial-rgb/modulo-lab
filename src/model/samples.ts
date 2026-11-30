@@ -9,6 +9,7 @@
 import { newChart, newStudy, newVariable } from './defaults';
 import { uid } from './ids';
 import { recomputeFormulas } from './formula';
+import { addTrialGroup, syncTrials } from './trials';
 import { exampleStudy } from './seed';
 import type { CellValue, ChartSpec, Study, Variable } from './types';
 
@@ -538,6 +539,101 @@ function kneeRehab(o: SampleOptions): Study {
   );
 }
 
+// ---------- Simulated: class reaction tests, multiple trials per person (n = 9) ----------
+
+const CLASS_NAMES = [
+  'Luca',
+  'Ben',
+  'Noah',
+  'Elias',
+  'Finn',
+  'Leon',
+  'Paul',
+  'Jonas',
+  'Emil',
+  'Tim',
+  'Moritz',
+  'David',
+];
+
+function classReaction(o: SampleOptions): Study {
+  const r = rng(o.seed);
+  // Person-level columns first (assemble), then trial groups
+  const people = Array.from({ length: o.n }, (_, i) => {
+    const group = i % 2 ? 'Training' : 'Control';
+    return {
+      label:
+        CLASS_NAMES[i % CLASS_NAMES.length] +
+        (i >= CLASS_NAMES.length ? ` ${Math.floor(i / CLASS_NAMES.length) + 1}` : ''),
+      values: {
+        group,
+        age: Math.round(clamp(r.normal(18, 0.6), 17, 19)),
+        sport: Math.round(clamp(r.normal(4, 2.5), 0, 12)),
+      },
+    };
+  });
+  let s = assemble(
+    { charts: false },
+    'Class reaction tests',
+    `Simulated: ${o.n} 18-year-olds, ruler-drop reaction test up to 7 times in one week (not everyone came every day), ` +
+      'and a jump test with 3 attempts. Training group did a daily 5-minute reaction drill.' +
+      (o.missing ? ' Missed sessions are empty trials.' : ''),
+    {
+      group: { name: 'Group', type: 'category' },
+      age: { name: 'Age', type: 'number', unit: 'y' },
+      sport: { name: 'Sport per week', type: 'number', unit: 'h' },
+    },
+    people,
+    () => [],
+  );
+  const rt = addTrialGroup(s, { name: 'Reaction', unit: 'ms', count: 7, summary: 'mean' });
+  s = rt.study;
+  const jump = addTrialGroup(s, { name: 'Jump', unit: 'cm', count: 3, summary: 'max' });
+  s = jump.study;
+  s = {
+    ...s,
+    subjects: s.subjects.map((subj, i) => {
+      const training = people[i].values.group === 'Training';
+      const base = clamp(r.normal(225, 18), 180, 280) - 1.2 * (people[i].values.sport as number);
+      // How many of the 7 sessions this person attended (4–7)
+      const attended = o.missing ? 4 + Math.floor(r.uniform() * 4) : 7;
+      const skip = new Set<number>();
+      while (7 - skip.size > attended) skip.add(1 + Math.floor(r.uniform() * 7));
+      const values = { ...subj.values };
+      rt.trialIds.forEach((id, k) => {
+        const learn = training ? -5 * k : -1.2 * k; // drill helps; everyone learns a little
+        const v = base + learn + r.normal(0, 9);
+        if (!skip.has(k + 1)) values[id] = Math.round(v);
+      });
+      const jbase = clamp(r.normal(42, 6), 28, 60) + 0.3 * (people[i].values.sport as number);
+      jump.trialIds.forEach((id) => (values[id] = fix(roundTo(jbase + r.normal(0, 1.5), 0.5), 1)));
+      return { ...subj, values };
+    }),
+  };
+  if (o.charts) {
+    const v = (n: string) => s.variables.find((x) => x.name === n)!.id;
+    s.charts = [
+      newChart({
+        name: 'Reaction over the week',
+        type: 'trajectory',
+        series: rt.trialIds,
+        group: v('Group'),
+        errorBar: 'sem',
+        style: { ...newChart().style, title: 'Reaction time per session (mean ± SEM)' },
+      }),
+      newChart({ name: 'Reaction by group', type: 'box', x: v('Group'), y: rt.summaryId }),
+      newChart({
+        name: 'Reaction vs trial number',
+        type: 'scatter',
+        x: '__trial__',
+        y: rt.summaryId,
+        group: v('Group'),
+      }),
+    ];
+  }
+  return recomputeFormulas(syncTrials(s));
+}
+
 // ---------- Catalog ----------
 
 export const SAMPLES: SampleInfo[] = [
@@ -601,6 +697,20 @@ export const SAMPLES: SampleInfo[] = [
     missingNote: 'About 1 in 8 athletes dropped out before the post-test.',
     goodFor: ['Pre/post by group', 'Correlation', 'Box plots'],
     build: sprintTraining,
+  },
+  {
+    id: 'class-reaction',
+    name: 'Class reaction tests',
+    description:
+      '9 classmates, ruler-drop reaction test up to 7× in a week (unequal attempts), Control vs Training.',
+    kind: 'simulated',
+    subjects: 9,
+    variables: 15,
+    sizes: [6, 9, 12, 24],
+    defaultSeed: 9,
+    missingNote: 'Not everyone came every day: 4–7 of 7 reaction trials filled. Off = all 7.',
+    goodFor: ['Multiple trials', 'Control vs training', 'Each trial vs per person'],
+    build: classReaction,
   },
   {
     id: 'knee-rehab',

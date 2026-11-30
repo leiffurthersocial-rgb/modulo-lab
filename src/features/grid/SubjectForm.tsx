@@ -24,7 +24,8 @@ export function SubjectForm() {
   const editing =
     form?.mode === 'edit' ? (study?.subjects.find((s) => s.id === form.id) ?? null) : null;
   const fields = useMemo(
-    () => (study?.variables ?? []).filter((v) => !v.hidden && v.formula === undefined),
+    () =>
+      (study?.variables ?? []).filter((v) => (!v.hidden || v.trialOf) && v.formula === undefined),
     [study?.variables],
   );
   const calculated = (study?.variables ?? []).filter((v) => v.formula !== undefined && !v.hidden);
@@ -167,6 +168,46 @@ export function SubjectForm() {
           />
         </div>
         {fields.map((v, i) => {
+          // Trial columns render once per group as a compact row of inputs
+          if (v.trialOf) {
+            if (fields.findIndex((f) => f.trialOf === v.trialOf) !== i) return null;
+            const group = study.variables.find((g) => g.id === v.trialOf);
+            const trials = fields.filter((f) => f.trialOf === v.trialOf);
+            const filled = trials.filter((t) => (vals[t.id] ?? '').trim()).length;
+            return (
+              <fieldset
+                key={`grp-${v.trialOf}`}
+                className="rounded border border-line p-2.5"
+                data-testid={`sf-trials-${group?.name}`}
+              >
+                <legend className="px-1 text-xs font-medium text-fg-2">
+                  {group?.name ?? 'Trials'}
+                  {group?.unit ? ` (${group.unit})` : ''} · {filled}/{trials.length} trials
+                </legend>
+                <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
+                  {trials.map((t) => (
+                    <label key={t.id} className="block">
+                      <span className="mb-0.5 block text-center text-2xs text-fg-3">
+                        T{t.trialIndex}
+                      </span>
+                      <input
+                        aria-label={t.name}
+                        inputMode="decimal"
+                        enterKeyHint="next"
+                        autoComplete="off"
+                        value={vals[t.id] ?? ''}
+                        onChange={(e) => setVals((x) => ({ ...x, [t.id]: e.target.value }))}
+                        className="h-8 w-full rounded border border-line bg-bg px-1 text-center text-sm tnum outline-none focus:border-accent touch:h-10"
+                      />
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-2xs text-fg-3">
+                  Leave trials empty if they weren’t done. Add more trials from the column menu.
+                </p>
+              </fieldset>
+            );
+          }
           const h = hint(v);
           const lv = levels.get(v.id) ?? [];
           return (

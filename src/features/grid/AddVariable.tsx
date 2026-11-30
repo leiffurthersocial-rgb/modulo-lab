@@ -10,6 +10,7 @@ import { TYPE_LABEL, TypeIcon } from '@/ui/icons';
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/overlays';
 import { compile } from '@/model/formula';
 import { FormulaField } from './FormulaField';
+import { addTrialGroup, SUMMARY_LABEL, type TrialSummary } from '@/model/trials';
 
 const TYPES: VariableType[] = ['number', 'category', 'text', 'date'];
 
@@ -22,6 +23,8 @@ export function AddVariable({ onCreated }: { onCreated: (id: string) => void }) 
   const [unit, setUnit] = useState('');
   const [mode, setMode] = useState<'entered' | 'calculated'>('entered');
   const [formula, setFormula] = useState('');
+  const [trials, setTrials] = useState(1);
+  const [summary, setSummary] = useState<TrialSummary>('mean');
   const study = useApp((s) => s.study);
   const formulaOk = mode === 'entered' || (!!study && compile(formula, study.variables).ok);
 
@@ -29,6 +32,26 @@ export function AddVariable({ onCreated }: { onCreated: (id: string) => void }) 
     const n = name.trim();
     if (!n || !formulaOk) return;
     const t: VariableType = mode === 'calculated' && type !== 'category' ? 'number' : type;
+    if (mode === 'entered' && t === 'number' && trials > 1) {
+      // Several attempts per subject: T1…Tn columns + a summary column (mean / best / …)
+      let firstTrial = '';
+      commit((s) => {
+        const g = addTrialGroup(s, {
+          name: n,
+          unit: unit.trim() || undefined,
+          count: trials,
+          summary,
+        });
+        firstTrial = g.trialIds[0];
+        return g.study;
+      });
+      setName('');
+      setUnit('');
+      setTrials(1);
+      setOpen(false);
+      onCreated(firstTrial);
+      return;
+    }
     const v = newVariable(n, t, t === 'number' ? unit.trim() || undefined : undefined);
     if (mode === 'calculated') v.formula = formula.trim();
     commit((s) => addVariable(s, v));
@@ -118,6 +141,69 @@ export function AddVariable({ onCreated }: { onCreated: (id: string) => void }) 
               />
             </div>
           )}
+          {mode === 'entered' && type === 'number' && (
+            <div className="space-y-2 rounded border border-line bg-surface p-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="var-trials" className="text-xs text-fg-2">
+                  Trials per subject
+                </label>
+                <span className="flex items-center gap-1">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label="Fewer trials"
+                    onClick={() => setTrials((t) => Math.max(1, t - 1))}
+                  >
+                    −
+                  </Button>
+                  <input
+                    id="var-trials"
+                    type="number"
+                    min={1}
+                    max={20}
+                    inputMode="numeric"
+                    value={trials}
+                    onChange={(e) =>
+                      setTrials(Math.max(1, Math.min(20, Number(e.target.value) || 1)))
+                    }
+                    className="h-7 w-12 rounded border border-line bg-bg text-center text-sm tnum outline-none focus:border-accent touch:h-9"
+                  />
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label="More trials"
+                    onClick={() => setTrials((t) => Math.min(20, t + 1))}
+                  >
+                    +
+                  </Button>
+                </span>
+              </div>
+              {trials > 1 && (
+                <>
+                  <label className="flex items-center justify-between gap-2 text-xs text-fg-2">
+                    Summary
+                    <select
+                      aria-label="Trial summary"
+                      value={summary}
+                      onChange={(e) => setSummary(e.target.value as TrialSummary)}
+                      className="h-7 rounded border border-line bg-bg px-1.5 text-sm text-fg touch:h-9"
+                    >
+                      {(Object.keys(SUMMARY_LABEL) as TrialSummary[]).map((k) => (
+                        <option key={k} value={k}>
+                          {SUMMARY_LABEL[k]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <p className="text-2xs leading-relaxed text-fg-3">
+                    Creates {name.trim() || 'Name'} T1–T{trials} and a “{name.trim() || 'Name'}”
+                    summary used in charts and stats. Subjects can skip trials; you can add more
+                    later.
+                  </p>
+                </>
+              )}
+            </div>
+          )}
           <div className="flex items-center justify-between pt-1">
             <button
               type="button"
@@ -140,7 +226,11 @@ export function AddVariable({ onCreated }: { onCreated: (id: string) => void }) 
               )}
             </button>
             <Button type="submit" variant="primary" size="sm" disabled={!name.trim() || !formulaOk}>
-              {mode === 'calculated' ? 'Add calculated column' : 'Add variable'}
+              {mode === 'calculated'
+                ? 'Add calculated column'
+                : trials > 1 && type === 'number'
+                  ? `Add ${trials} trials`
+                  : 'Add variable'}
             </Button>
           </div>
         </form>

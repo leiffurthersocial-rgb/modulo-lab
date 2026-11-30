@@ -5,8 +5,10 @@ import {
   ArrowRight,
   ArrowUp,
   ChevronDown,
+  Eye,
   EyeOff,
   Filter,
+  ListPlus,
   Pencil,
   Shapes,
   Snowflake,
@@ -17,6 +19,16 @@ import { useState } from 'react';
 import { deleteVariable, moveVariable, updateVariable } from '@/model/ops';
 import { SUBJECT_COLUMN, type VariableType } from '@/model/types';
 import { compile, formulaErrors } from '@/model/formula';
+import {
+  deleteTrialGroup,
+  makeTrials,
+  setTrialCount,
+  setTrialsHidden,
+  setTrialSummary,
+  SUMMARY_LABEL,
+  SUMMARY_SHORT,
+  type TrialSummary,
+} from '@/model/trials';
 import { useApp } from '@/store/useApp';
 import { FormulaField } from './FormulaField';
 import { useCoarsePointer } from '@/ui/device';
@@ -26,6 +38,7 @@ import {
   Menu,
   MenuContent,
   MenuItem,
+  MenuLabel,
   MenuRadioGroup,
   MenuRadioItem,
   MenuSeparator,
@@ -83,6 +96,15 @@ export function ColumnHeader({
   const coarse = useCoarsePointer();
 
   const v = col.variable;
+  const isSummary = !!v?.trialSummary;
+  const groupId = v?.trialSummary ? v.id : v?.trialOf;
+  const trialCount = useApp((s) =>
+    groupId && s.study ? s.study.variables.filter((x) => x.trialOf === groupId).length : 0,
+  );
+  const trialsHidden = useApp((s) =>
+    isSummary && s.study ? s.study.variables.some((x) => x.trialOf === v!.id && x.hidden) : false,
+  );
+  const canMakeTrials = !!v && v.type === 'number' && v.formula === undefined && trialCount === 0;
   const isSubject = col.id === SUBJECT_COLUMN;
   const sorted = sort?.col === col.id ? sort.dir : null;
 
@@ -162,8 +184,24 @@ export function ColumnHeader({
                     <TypeIcon type={col.type} size={12} />
                   )}
                 </span>
-                <span className="truncate text-fg">{v ? v.name : 'Subject'}</span>
-                {v?.unit && <span className="shrink-0 font-normal text-fg-3">{v.unit}</span>}
+                {v?.trialOf ? (
+                  <span className="flex min-w-0 items-baseline gap-1">
+                    <span className="text-fg">T{v.trialIndex}</span>
+                    <span className="truncate font-normal text-fg-3">
+                      {v.name.replace(/ T\d+$/, '')}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="truncate text-fg">{v ? v.name : 'Subject'}</span>
+                )}
+                {v?.trialSummary && (
+                  <span className="shrink-0 rounded bg-accent-soft px-1 text-2xs font-normal text-accent">
+                    {SUMMARY_SHORT[v.trialSummary]}
+                  </span>
+                )}
+                {v?.unit && !v.trialOf && (
+                  <span className="shrink-0 font-normal text-fg-3">{v.unit}</span>
+                )}
                 <span className="ml-auto flex shrink-0 items-center gap-0.5 text-fg-3">
                   {filter && <Filter size={11} className="text-accent" aria-label="Filtered" />}
                   {sorted === 'asc' && (
@@ -185,7 +223,88 @@ export function ColumnHeader({
                   Rename / unit…
                 </MenuItem>
               )}
-              {v && v.formula !== undefined && (
+              {v && trialCount > 0 && (
+                <>
+                  <MenuLabel>
+                    {isSummary
+                      ? `${trialCount} trials · ${SUMMARY_SHORT[v.trialSummary!]}`
+                      : `Trial ${v.trialIndex} of ${trialCount}`}
+                  </MenuLabel>
+                  <MenuItem
+                    icon={<ListPlus size={13} />}
+                    onSelect={() => commit((s) => setTrialCount(s, groupId!, trialCount + 1))}
+                  >
+                    Add a trial (T{trialCount + 1})
+                  </MenuItem>
+                  {isSummary && (
+                    <>
+                      <MenuSub>
+                        <MenuSubTrigger icon={<SquareFunction size={13} />}>Summary</MenuSubTrigger>
+                        <MenuSubContent>
+                          <MenuRadioGroup
+                            value={v.trialSummary}
+                            onValueChange={(k) =>
+                              commit((s) => setTrialSummary(s, v.id, k as TrialSummary))
+                            }
+                          >
+                            {(Object.keys(SUMMARY_LABEL) as TrialSummary[]).map((k) => (
+                              <MenuRadioItem key={k} value={k}>
+                                {SUMMARY_LABEL[k]}
+                              </MenuRadioItem>
+                            ))}
+                          </MenuRadioGroup>
+                        </MenuSubContent>
+                      </MenuSub>
+                      <MenuItem
+                        icon={trialsHidden ? <Eye size={13} /> : <EyeOff size={13} />}
+                        onSelect={() => commit((s) => setTrialsHidden(s, v.id, !trialsHidden))}
+                      >
+                        {trialsHidden ? 'Show trial columns' : 'Hide trial columns'}
+                      </MenuItem>
+                    </>
+                  )}
+                  {!isSummary && (
+                    <MenuItem
+                      icon={<Trash2 size={13} />}
+                      disabled={trialCount <= 1}
+                      onSelect={() => {
+                        commit((s) => deleteVariable(s, v.id));
+                        showToast({
+                          message: `Deleted trial ${v.trialIndex}; later trials renumbered`,
+                          action: { label: 'Undo', run: undo },
+                        });
+                      }}
+                    >
+                      Delete this trial
+                    </MenuItem>
+                  )}
+                </>
+              )}
+              {v && canMakeTrials && (
+                <MenuSub>
+                  <MenuSubTrigger icon={<ListPlus size={13} />}>
+                    Make multiple trials
+                  </MenuSubTrigger>
+                  <MenuSubContent>
+                    <MenuLabel>Current values become T1</MenuLabel>
+                    {[2, 3, 4, 5, 7, 10].map((n) => (
+                      <MenuItem
+                        key={n}
+                        onSelect={() => {
+                          commit((s) => makeTrials(s, v.id, n, 'mean'));
+                          showToast({
+                            message: `“${v.name}” now has ${n} trials (summary: mean)`,
+                            action: { label: 'Undo', run: undo },
+                          });
+                        }}
+                      >
+                        {n} trials
+                      </MenuItem>
+                    ))}
+                  </MenuSubContent>
+                </MenuSub>
+              )}
+              {v && v.formula !== undefined && !isSummary && (
                 <>
                   <MenuItem icon={<SquareFunction size={13} />} onSelect={openFormula}>
                     Edit formula…
@@ -204,7 +323,7 @@ export function ColumnHeader({
                   </MenuItem>
                 </>
               )}
-              {v && v.formula === undefined && (
+              {v && v.formula === undefined && trialCount === 0 && (
                 <MenuSub>
                   <MenuSubTrigger icon={<Shapes size={13} />}>Type</MenuSubTrigger>
                   <MenuSubContent>
@@ -277,14 +396,18 @@ export function ColumnHeader({
                     danger
                     icon={<Trash2 size={13} />}
                     onSelect={() => {
-                      commit((s) => deleteVariable(s, v.id));
+                      commit((s) =>
+                        isSummary ? deleteTrialGroup(s, v.id) : deleteVariable(s, v.id),
+                      );
                       showToast({
-                        message: `Deleted “${v.name}”`,
+                        message: isSummary
+                          ? `Deleted “${v.name}” and its ${trialCount} trials`
+                          : `Deleted “${v.name}”`,
                         action: { label: 'Undo', run: undo },
                       });
                     }}
                   >
-                    Delete variable
+                    {isSummary ? 'Delete with all trials' : 'Delete variable'}
                   </MenuItem>
                 </>
               )}

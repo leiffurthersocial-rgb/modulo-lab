@@ -9,6 +9,7 @@ import { useApp } from '@/store/useApp';
 import { Button, EmptyState } from '@/ui/controls';
 import { Menu, MenuContent, MenuTrigger } from '@/ui/overlays';
 import { ChartBuilder, ChartMenuItems } from './ChartBuilder';
+import { TrialUnitSwitch } from '@/features/grid/TrialUnitSwitch';
 import { ChartCanvas } from './ChartCanvas';
 import { chartStats, defaultBindings } from './chartData';
 
@@ -156,6 +157,9 @@ export default function ChartsView() {
                   />
                 </MenuContent>
               </Menu>
+            </div>
+            <div className="mb-2 flex justify-end">
+              <TrialUnitSwitch />
             </div>
             <ChartBuilder study={study} spec={spec} />
             <div

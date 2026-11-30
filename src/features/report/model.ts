@@ -19,6 +19,7 @@ import {
   welchTTest,
 } from '@/stats';
 import { chartStats } from '@/features/charts/chartData';
+import { analysisStudy, hasTrialGroups, TRIAL_COL, trialUnitOf, unitSummary } from '@/model/trials';
 
 export interface ReportOptions {
   title: string;
@@ -63,9 +64,11 @@ export function defaultReportOptions(study: Study): ReportOptions {
 const TYPE_NAME = { number: 'Number', category: 'Category', text: 'Text', date: 'Date' } as const;
 const pCell = (p: number) => formatP(p).replace('p ', '').replace('= ', '');
 
-export function buildReport(study: Study, o: ReportOptions, now = new Date()): Block[] {
+export function buildReport(raw: Study, o: ReportOptions, now = new Date()): Block[] {
   const blocks: Block[] = [];
-  const nums = study.variables.filter((v) => v.type === 'number');
+  // Analyses follow the study's counting (each trial / per person); overview + appendix use stored data
+  const study = analysisStudy(raw);
+  const nums = study.variables.filter((v) => v.type === 'number' && v.id !== TRIAL_COL);
   const col = (id: string) => study.subjects.map((s) => numeric(s.values[id]));
   const date = now.toLocaleDateString(undefined, {
     year: 'numeric',
@@ -84,16 +87,27 @@ export function buildReport(study: Study, o: ReportOptions, now = new Date()): B
       .join(' · '),
   });
 
+  if (hasTrialGroups(raw)) {
+    const u = unitSummary(raw);
+    blocks.push({
+      t: 'p',
+      muted: true,
+      text:
+        trialUnitOf(raw) === 'trial'
+          ? `Counting: each trial is one observation (${u.trials} trials from ${u.people} people). Trials from the same person are not independent.`
+          : `Counting: one value per person (${u.people} people), using each measurement's trial summary.`,
+    });
+  }
   // ---------- Overview ----------
   if (o.overview) {
     blocks.push({ t: 'h2', text: 'Study overview' });
-    if (study.description) blocks.push({ t: 'p', text: study.description });
+    if (raw.description) blocks.push({ t: 'p', text: raw.description });
     blocks.push({
       t: 'table',
       head: ['Variable', 'Type', 'Unit', 'Present', 'Missing', 'Invalid'],
       align: ['l', 'l', 'l', 'r', 'r', 'r'],
-      rows: study.variables.map((v) => {
-        const vals = study.subjects.map((s) => s.values[v.id] ?? null);
+      rows: raw.variables.map((v) => {
+        const vals = raw.subjects.map((s) => s.values[v.id] ?? null);
         const missing = vals.filter((x) => x === null || x === '').length;
         const invalid = vals.filter((x) => isInvalid(x, v.type)).length;
         return [
@@ -107,9 +121,9 @@ export function buildReport(study: Study, o: ReportOptions, now = new Date()): B
           String(invalid),
         ];
       }),
-      note: study.variables.some((v) => v.formula !== undefined)
+      note: raw.variables.some((v) => v.formula !== undefined)
         ? 'Calculated columns: ' +
-          study.variables
+          raw.variables
             .filter((v) => v.formula !== undefined)
             .map((v) => `${v.name} = ${v.formula}`)
             .join('; ')
@@ -184,11 +198,11 @@ export function buildReport(study: Study, o: ReportOptions, now = new Date()): B
   }
 
   // ---------- Charts ----------
-  const charts = o.charts.map((id) => study.charts.find((c) => c.id === id)).filter((c) => !!c);
+  const charts = o.charts.map((id) => raw.charts.find((c) => c.id === id)).filter((c) => !!c);
   if (charts.length) {
     blocks.push({ t: 'h2', text: 'Charts' });
     for (const c of charts) {
-      const st = chartStats(study, c);
+      const st = chartStats(raw, c);
       blocks.push({
         t: 'chart',
         chartId: c.id,
@@ -326,9 +340,9 @@ export function buildReport(study: Study, o: ReportOptions, now = new Date()): B
   }
 
   // ---------- Data appendix ----------
-  if (o.dataAppendix && study.subjects.length) {
+  if (o.dataAppendix && raw.subjects.length) {
     blocks.push({ t: 'h2', text: 'Appendix: data' });
-    const vars = study.variables.filter((v) => !v.hidden);
+    const vars = raw.variables.filter((v) => !v.hidden);
     const CHUNK = 7;
     const limit = 500;
     for (let k = 0; k < vars.length || k === 0; k += CHUNK) {
@@ -339,12 +353,12 @@ export function buildReport(study: Study, o: ReportOptions, now = new Date()): B
         t: 'table',
         head: ['Subject', ...part.map((v) => (v.unit ? `${v.name} (${v.unit})` : v.name))],
         align: ['l', ...part.map((v) => (v.type === 'number' ? 'r' : 'l') as Align)],
-        rows: study.subjects
+        rows: raw.subjects
           .slice(0, limit)
           .map((s) => [s.label, ...part.map((v) => displayValue(s.values[v.id]))]),
         note:
-          study.subjects.length > limit
-            ? `First ${limit} of ${study.subjects.length} subjects; export CSV for all data.`
+          raw.subjects.length > limit
+            ? `First ${limit} of ${raw.subjects.length} subjects; export CSV for all data.`
             : undefined,
       });
       if (!vars.length) break;

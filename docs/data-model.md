@@ -7,7 +7,8 @@ A **study** is one document (`src/model/types.ts`) holding its variables, subjec
 ```ts
 Study    { id, schemaVersion, name, description?, createdAt, updatedAt,
            variables: Variable[], subjects: Subject[], charts: ChartSpec[] }
-Variable { id, name, type: 'number'|'category'|'text'|'date', unit?, hidden?, width?, formula? }
+Variable { id, name, type: 'number'|'category'|'text'|'date', unit?, hidden?, width?, formula?,
+           trialOf?, trialIndex?, trialSummary? /* trial groups */ }
 Subject  { id, label /* "S01", editable */, values: Record<variableId, CellValue> }
 CellValue = number | string | null   // null = missing. Never 0 or ''.
 ChartSpec { id, name, type, x, y, group, series? /* trajectory time points */, regression, ci, showStats, showPoints,

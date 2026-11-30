@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { DataView } from '@/features/grid/DataView';
 import { SubjectForm } from '@/features/grid/SubjectForm';
+import { AssignGroups } from '@/features/grid/AssignGroups';
 import { ExamplePicker } from '@/features/onboarding/ExamplePicker';
 import { NewStudyDialog } from '@/features/onboarding/NewStudyDialog';
 import { Welcome } from '@/features/onboarding/Welcome';
@@ -130,6 +131,7 @@ export default function App() {
       <ShortcutsDialog />
       <ExamplePicker />
       <SubjectForm />
+      <AssignGroups />
       {importOpen && (
         <Suspense fallback={null}>
           <ImportDialog />
