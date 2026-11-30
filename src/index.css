@@ -81,6 +81,30 @@
   }
 }
 
+/* Dialogs fit the *visible* viewport. On iPhone Safari 100vh includes the area under the
+   toolbars, which hid dialog footers (e.g. "Create study") behind the address bar. */
+.modal-pos {
+  top: 10vh;
+  max-height: 80vh;
+}
+@supports (height: 100dvh) {
+  .modal-pos {
+    top: max(12px, 8dvh);
+    max-height: calc(100dvh - max(24px, 16dvh));
+  }
+}
+@media (max-width: 639px) {
+  .modal-pos {
+    top: 12px;
+    max-height: calc(100vh - 24px);
+  }
+  @supports (height: 100dvh) {
+    .modal-pos {
+      max-height: calc(100dvh - 24px);
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

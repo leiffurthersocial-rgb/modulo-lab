@@ -233,10 +233,7 @@ export function Modal({
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/20 animate-fade-in dark:bg-black/50" />
         <Dialog.Content
           style={{ width: `min(${width}px, calc(100vw - 32px))` }}
-          className={clsx(
-            floating,
-            'fixed left-1/2 top-[10vh] flex max-h-[80vh] -translate-x-1/2 flex-col',
-          )}
+          className={clsx(floating, 'modal-pos fixed left-1/2 flex -translate-x-1/2 flex-col')}
         >
           <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
             <div>

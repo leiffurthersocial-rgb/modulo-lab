@@ -101,3 +101,24 @@ test('iPad: add and edit a subject with the form', async ({ page }) => {
   await page.getByTestId('form-save').tap();
   await expect(page.getByRole('gridcell', { name: '90', exact: true }).first()).toBeVisible();
 });
+
+test('iPhone: open an example from the picker', async ({ browser }) => {
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 560 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await ctx.newPage();
+  await page.goto('/');
+  await page.getByTestId('start-example').tap();
+  // footer button fits inside a short (toolbar-visible) iPhone viewport
+  const box = (await page.getByTestId('example-create').boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(560);
+  await page.getByTestId('example-sprint-training').tap();
+  await expect(page.getByTestId('example-options')).toBeInViewport();
+  await expect(page.getByTestId('example-create')).toBeInViewport(); // footer always reachable
+  await page.getByTestId('example-create').tap();
+  await expect(page.getByText('Sprint training study').first()).toBeVisible();
+  await expect(page.getByTestId('toast')).toContainText('32 subjects');
+  await ctx.close();
+});

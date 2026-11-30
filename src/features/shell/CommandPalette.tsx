@@ -95,7 +95,7 @@ export function CommandPalette() {
             keepFocus.current = false;
           }}
           aria-label="Command palette"
-          className="fixed left-1/2 top-[14vh] z-50 w-[min(560px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden rounded-lg border border-line bg-bg shadow-pop animate-fade-in"
+          className="fixed left-1/2 top-[14vh] max-sm:top-3 z-50 w-[min(560px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden rounded-lg border border-line bg-bg shadow-pop animate-fade-in"
         >
           <Dialog.Title className="sr-only">Command palette</Dialog.Title>
           <Dialog.Description className="sr-only">Search studies and actions</Dialog.Description>
@@ -105,7 +105,7 @@ export function CommandPalette() {
               placeholder="Type a command or search studies…"
               className="h-12 w-full border-b border-line bg-transparent px-4 text-base text-fg outline-none placeholder:text-fg-3"
             />
-            <Command.List className="max-h-[min(420px,60vh)] overflow-auto py-1 scrollbar-thin">
+            <Command.List className="max-h-[min(420px,60vh)] supports-[height:100dvh]:max-h-[min(420px,60dvh)] overflow-auto py-1 scrollbar-thin">
               <Command.Empty className="px-4 py-6 text-center text-sm text-fg-3">
                 No results
               </Command.Empty>

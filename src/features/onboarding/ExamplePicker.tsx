@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { Check, Database, FlaskConical, Shuffle } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { SAMPLES, defaultOptions, type SampleInfo, type SampleOptions } from '@/model/samples';
 import { useApp } from '@/store/useApp';
 import { useUi } from '@/store/useUi';
@@ -198,15 +198,27 @@ export function ExamplePicker() {
   const [opts, setOpts] = useState<SampleOptions>(defaultOptions(SAMPLES[0]));
   const [name, setName] = useState(SAMPLES[0].name);
   const [busy, setBusy] = useState(false);
+  // Phones / narrow screens: options open right under the tapped card instead of a side panel
+  const narrow = useNarrow();
+  const inlineRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (open) select(SAMPLES[0]);
   }, [open]);
 
-  const select = (s: SampleInfo) => {
+  const select = (s: SampleInfo, scroll = false) => {
     setSel(s);
     setOpts(defaultOptions(s));
     setName(s.name);
+    if (narrow && scroll) {
+      // Bring the tapped card to the top; its options follow right below it
+      requestAnimationFrame(() =>
+        inlineRef.current?.previousElementSibling?.scrollIntoView({
+          block: 'start',
+          behavior: 'smooth',
+        }),
+      );
+    }
   };
 
   const create = async (s: SampleInfo, o: SampleOptions, n: string) => {
@@ -231,7 +243,7 @@ export function ExamplePicker() {
       width={1000}
       footer={
         <>
-          <span className="mr-auto self-center text-2xs text-fg-3">
+          <span className="mr-auto hidden self-center text-2xs text-fg-3 sm:inline touch:hidden">
             Tip: double-click a card to create it with default options.
           </span>
           <Button variant="ghost" onClick={() => setOpen(false)}>
@@ -251,18 +263,44 @@ export function ExamplePicker() {
       <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
         <div className="grid content-start gap-2.5 sm:grid-cols-2">
           {SAMPLES.map((s) => (
-            <Card
-              key={s.id}
-              s={s}
-              selected={s.id === sel.id}
-              onSelect={() => select(s)}
-              onQuickCreate={() => void create(s, defaultOptions(s), s.name)}
-            />
+            <Fragment key={s.id}>
+              <Card
+                s={s}
+                selected={s.id === sel.id}
+                onSelect={() => select(s, true)}
+                onQuickCreate={() => void create(s, defaultOptions(s), s.name)}
+              />
+              {narrow && s.id === sel.id && (
+                <div
+                  ref={inlineRef}
+                  className="scroll-mb-4 rounded-lg border border-line bg-surface p-4 sm:col-span-2"
+                >
+                  <OptionsPanel
+                    s={sel}
+                    opts={opts}
+                    setOpts={setOpts}
+                    name={name}
+                    setName={setName}
+                  />
+                  <Button
+                    variant="primary"
+                    className="mt-4 w-full"
+                    disabled={busy}
+                    onClick={() => void create(sel, opts, name)}
+                    data-testid="example-create-inline"
+                  >
+                    Create “{name || sel.name}”
+                  </Button>
+                </div>
+              )}
+            </Fragment>
           ))}
         </div>
-        <aside className="rounded-lg border border-line bg-surface p-4 lg:sticky lg:top-0 lg:self-start">
-          <OptionsPanel s={sel} opts={opts} setOpts={setOpts} name={name} setName={setName} />
-        </aside>
+        {!narrow && (
+          <aside className="rounded-lg border border-line bg-surface p-4 lg:sticky lg:top-0 lg:self-start">
+            <OptionsPanel s={sel} opts={opts} setOpts={setOpts} name={name} setName={setName} />
+          </aside>
+        )}
       </div>
       <p className="mt-4 text-2xs text-fg-3">
         Simulated studies come from realistic distributions and effect sizes; they are for exploring
@@ -270,5 +308,18 @@ export function ExamplePicker() {
         description).
       </p>
     </Modal>
+  );
+}
+
+const NARROW = '(max-width: 1023px)';
+function useNarrow(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia(NARROW);
+      mq.addEventListener('change', cb);
+      return () => mq.removeEventListener('change', cb);
+    },
+    () => window.matchMedia(NARROW).matches,
+    () => false,
   );
 }
