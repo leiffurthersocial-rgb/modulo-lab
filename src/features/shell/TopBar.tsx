@@ -33,19 +33,15 @@ import {
   Tooltip,
 } from '@/ui/overlays';
 
-/** The mark: an "M" drawn as a sparkline, i.e. a line chart that spells the name. */
+/** The mark: four bars of uneven height, like a small real-world sample. */
 export function LogoMark({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
       <rect width="32" height="32" rx="8" fill="var(--accent)" />
-      <path
-        d="M7.5 22.5 L11.75 10.5 L16 18.5 L20.25 10.5 L24.5 22.5"
-        fill="none"
-        stroke="var(--accent-fg)"
-        strokeWidth="2.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <rect x="7" y="8.5" width="3.6" height="15" rx="1.8" fill="var(--accent-fg)" />
+      <rect x="11.8" y="15.5" width="3.6" height="8" rx="1.8" fill="var(--accent-fg)" />
+      <rect x="16.6" y="11.5" width="3.6" height="12" rx="1.8" fill="var(--accent-fg)" />
+      <rect x="21.4" y="13.5" width="3.6" height="10" rx="1.8" fill="var(--accent-fg)" />
     </svg>
   );
 }
