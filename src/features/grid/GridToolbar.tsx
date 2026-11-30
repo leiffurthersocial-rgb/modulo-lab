@@ -1,6 +1,6 @@
-import { ArrowDown, ArrowUp, Eye, FilePlus2, Users, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Eye, FilePlus2, Pencil, Users, X } from 'lucide-react';
 import { TrialUnitSwitch } from './TrialUnitSwitch';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { renameStudy, updateVariable } from '@/model/ops';
 import { SUBJECT_COLUMN } from '@/model/types';
 import { useApp } from '@/store/useApp';
@@ -36,24 +36,51 @@ export function StudyTitle() {
   const commit = useApp((s) => s.commit);
   const [name, setName] = useState(study.name);
   useEffect(() => setName(study.name), [study.name]);
+  const setRenameOpen = useUi((s) => s.setRenameOpen);
+  const cancelled = useRef(false);
   return (
-    <input
-      aria-label="Study name"
-      value={name}
-      onChange={(e) => setName(e.target.value)}
-      onBlur={() => {
-        commit((s) => renameStudy(s, name));
-        if (!name.trim()) setName(study.name);
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === 'Escape') {
-          if (e.key === 'Escape') setName(study.name);
-          (e.target as HTMLInputElement).blur();
-        }
-      }}
-      className="-ml-1.5 min-w-0 max-w-[28rem] flex-shrink truncate rounded bg-transparent px-1.5 py-0.5 text-md font-semibold text-fg outline-none hover:bg-muted focus:bg-muted"
-      style={{ width: `${Math.max(8, name.length + 2)}ch` }}
-    />
+    <span className="flex min-w-0 flex-shrink items-center">
+      {/* An invisible copy of the text sizes the input to fit its content exactly */}
+      <span className="-ml-1.5 inline-grid min-w-0 max-w-[28rem]">
+        <span
+          aria-hidden
+          className="invisible col-start-1 row-start-1 overflow-hidden whitespace-pre px-1.5 py-0.5 text-md font-semibold"
+        >
+          {name || ' '}
+        </span>
+        <input
+          aria-label="Study name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={() => {
+            // Esc cancels: the blur that follows must not save the typed name
+            if (cancelled.current) {
+              cancelled.current = false;
+              setName(study.name);
+              return;
+            }
+            commit((s) => renameStudy(s, name));
+            if (!name.trim()) setName(study.name);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === 'Escape') {
+              if (e.key === 'Escape') cancelled.current = true;
+              (e.target as HTMLInputElement).blur();
+            }
+          }}
+          className="col-start-1 row-start-1 w-full min-w-[4ch] truncate rounded bg-transparent px-1.5 py-0.5 text-md font-semibold text-fg outline-none hover:bg-muted focus:bg-muted"
+        />
+      </span>
+      <button
+        type="button"
+        onClick={() => setRenameOpen(true)}
+        aria-label="Rename study"
+        title="Rename study and edit description"
+        className="ml-0.5 shrink-0 rounded p-1 text-fg-3 hover:bg-muted hover:text-fg touch:p-2"
+      >
+        <Pencil size={13} />
+      </button>
+    </span>
   );
 }
 

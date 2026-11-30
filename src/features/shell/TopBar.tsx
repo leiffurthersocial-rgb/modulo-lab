@@ -17,7 +17,9 @@ import {
   Upload,
   Archive,
   RotateCcw,
+  Pencil,
 } from 'lucide-react';
+import { useRef } from 'react';
 import { backupAll, exportStudyCsv, exportStudyJson, restoreBackup } from '@/store/actions';
 import { useApp, type Tab } from '@/store/useApp';
 import { useUi } from '@/store/useUi';
@@ -64,7 +66,14 @@ function StudySwitcher() {
   const deleteStudy = useApp((s) => s.deleteStudy);
   const setExamplesOpen = useUi((s) => s.setExamplesOpen);
   const setNewStudyOpen = useUi((s) => s.setNewStudyOpen);
+  const setRenameOpen = useUi((s) => s.setRenameOpen);
   const showToast = useApp((s) => s.showToast);
+  // Items that open a dialog must not have the menu hand focus back to its trigger
+  const toDialog = useRef(false);
+  const openDialog = (open: () => void) => () => {
+    toDialog.current = true;
+    open();
+  };
   if (!study) return null;
   return (
     <Menu>
@@ -78,7 +87,14 @@ function StudySwitcher() {
           <ChevronsUpDown size={13} className="shrink-0 text-fg-3" />
         </button>
       </MenuTrigger>
-      <MenuContent align="start" className="w-72">
+      <MenuContent
+        align="start"
+        className="w-72"
+        onCloseAutoFocus={(e) => {
+          if (toDialog.current) e.preventDefault();
+          toDialog.current = false;
+        }}
+      >
         <MenuLabel>Studies</MenuLabel>
         <div className="max-h-72 overflow-auto">
           {studies.map((m) => (
@@ -97,10 +113,13 @@ function StudySwitcher() {
           ))}
         </div>
         <MenuSeparator />
-        <MenuItem icon={<Plus size={13} />} onSelect={() => setNewStudyOpen(true)}>
+        <MenuItem icon={<Pencil size={13} />} onSelect={openDialog(() => setRenameOpen(true))}>
+          Rename study…
+        </MenuItem>
+        <MenuItem icon={<Plus size={13} />} onSelect={openDialog(() => setNewStudyOpen(true))}>
           New study…
         </MenuItem>
-        <MenuItem icon={<RotateCcw size={13} />} onSelect={() => setExamplesOpen(true)}>
+        <MenuItem icon={<RotateCcw size={13} />} onSelect={openDialog(() => setExamplesOpen(true))}>
           Add example study…
         </MenuItem>
         <MenuSeparator />

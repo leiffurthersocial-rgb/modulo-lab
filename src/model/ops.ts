@@ -179,6 +179,16 @@ export function renameStudy(study: Study, name: string): Study {
   return n && n !== study.name ? touch({ ...study, name: n }) : study;
 }
 
+/** Name and description in one undoable change. An empty name keeps the old one. */
+export function updateStudyInfo(study: Study, info: { name: string; description: string }): Study {
+  const name = info.name.trim() || study.name;
+  const description = info.description.trim();
+  if (name === study.name && description === (study.description ?? '')) return study;
+  const next: Study = { ...study, name, description };
+  if (!description) delete next.description;
+  return touch(next);
+}
+
 export function upsertChart(study: Study, chart: ChartSpec): Study {
   const exists = study.charts.some((c) => c.id === chart.id);
   const c = { ...chart, updatedAt: Date.now() };

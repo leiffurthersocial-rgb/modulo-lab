@@ -19,6 +19,7 @@ A calm, keyboard-first web app for entering, analysing and charting data from sm
 - **Repeated measures**: a trajectory chart (one line per subject, mean ± SD/SEM/CI per group), repeated-measures ANOVA and Friedman in Stats → Compare groups → _Repeated_, and import of long-format CSVs (one row per measurement), which are turned into one row per subject.
 - **More tests**: Wilcoxon signed-rank (paired, non-parametric), χ² / Fisher's exact with Cramér's V (Stats → _Categories_), and Holm-adjusted pairwise post-hoc tests after ANOVA.
 - **PDF report** (Export → _PDF report…_): overview, descriptives, chosen charts with their statistics, correlation matrix, a group comparison with post-hoc tests, and a data appendix.
+- **Rename a study**: the study menu in the top bar (_Rename study…_), the pencil next to the title in Data, or ⌘K → _Rename study_. The same dialog takes an optional description, printed at the top of the PDF report. You can also click the title in Data and type over it.
 - **Subject form**: add or edit one subject in a form with a decimal keypad, category chips, a date picker, and previous/next navigation. Handy on iPad.
 - **Chart design**: 8 palettes or a custom colour, sans/serif/mono fonts, subtitle and caption, title alignment, gridline modes, axis lines, marker shapes and outlines, line width, dashed fit, band opacity, point labels (all or outliers), value labels, category ordering, _n_ under categories, reference lines, and jitter.
 

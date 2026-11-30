@@ -7,6 +7,7 @@ import { NewStudyDialog } from '@/features/onboarding/NewStudyDialog';
 import { Welcome } from '@/features/onboarding/Welcome';
 import { CommandPalette } from '@/features/shell/CommandPalette';
 import { ShortcutsDialog } from '@/features/shell/ShortcutsDialog';
+import { RenameStudyDialog } from '@/features/shell/RenameStudyDialog';
 import { ToastHost } from '@/features/shell/Toast';
 import { TopBar } from '@/features/shell/TopBar';
 import { restoreBackup } from '@/store/actions';
@@ -129,6 +130,7 @@ export default function App() {
       <CommandPalette />
       <NewStudyDialog />
       <ShortcutsDialog />
+      <RenameStudyDialog />
       <ExamplePicker />
       <SubjectForm />
       <AssignGroups />

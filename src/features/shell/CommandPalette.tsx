@@ -18,6 +18,7 @@ import {
   Table,
   Upload,
   Users,
+  Pencil,
 } from 'lucide-react';
 import { useRef, type ReactNode } from 'react';
 import {
@@ -169,6 +170,12 @@ export function CommandPalette() {
                     onSelect={run(() => ui().setGroupsOpen(true), true)}
                   >
                     Assign groups (control / training)…
+                  </Item>
+                  <Item
+                    icon={<Pencil size={14} />}
+                    onSelect={run(() => ui().setRenameOpen(true), true)}
+                  >
+                    Rename study…
                   </Item>
                   <Item icon={<LineChart size={14} />} onSelect={run(() => createChart())}>
                     New chart

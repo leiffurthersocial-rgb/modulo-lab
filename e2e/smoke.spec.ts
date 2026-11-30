@@ -237,3 +237,43 @@ test('multiple trials per subject, counted per trial or per person, with groups'
     '247.65',
   );
 });
+
+test('rename a study from the top-bar menu and from the toolbar pencil', async ({ page }) => {
+  await fresh(page);
+  await page.getByTestId('start-blank').click();
+  await page.keyboard.type('Draft');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape'); // skip "add variable"
+  await page.getByRole('button', { name: 'Switch study' }).click();
+  await page.getByRole('menuitem', { name: 'Rename study…' }).click();
+  // the old name is selected, so typing replaces it
+  await expect(page.locator('#rename-study')).toBeFocused();
+  await page.keyboard.type('Reaction time 4b');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('toast')).toContainText('Renamed to “Reaction time 4b”');
+  await expect(page.getByRole('button', { name: 'Switch study' })).toContainText(
+    'Reaction time 4b',
+  );
+  // pencil next to the title: add a description, which is kept
+  await page.getByRole('button', { name: 'Rename study', exact: true }).click();
+  await expect(page.locator('#rename-study')).toHaveValue('Reaction time 4b');
+  await page.locator('#study-description').fill('Human Benchmark, 5 clicks each');
+  await page.getByTestId('rename-save').click();
+  await page.getByRole('button', { name: 'Rename study', exact: true }).click();
+  await expect(page.locator('#study-description')).toHaveValue('Human Benchmark, 5 clicks each');
+});
+
+test('typing over the study title saves on Enter and cancels on Esc', async ({ page }) => {
+  await fresh(page);
+  await page.getByTestId('start-example').click();
+  await page.getByTestId('example-create').click();
+  const title = page.getByLabel('Study name');
+  await title.fill('Changed then cancelled');
+  await page.keyboard.press('Escape');
+  await expect(title).toHaveValue('Strength study');
+  await title.fill('Squat block 2026');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Switch study' })).toContainText(
+    'Squat block 2026',
+  );
+});

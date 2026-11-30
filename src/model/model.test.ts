@@ -158,3 +158,19 @@ describe.each([
     expect(await repo.get(s.id)).toBeNull();
   });
 });
+
+describe('updateStudyInfo', () => {
+  it('renames, sets and clears the description, ignores an empty name', () => {
+    const s = newStudy('Old');
+    const a = ops.updateStudyInfo(s, {
+      name: '  New name ',
+      description: 'Reflex tests, class 4b',
+    });
+    expect(a.name).toBe('New name');
+    expect(a.description).toBe('Reflex tests, class 4b');
+    const b = ops.updateStudyInfo(a, { name: '   ', description: '' });
+    expect(b.name).toBe('New name');
+    expect('description' in b).toBe(false);
+    expect(ops.updateStudyInfo(b, { name: 'New name', description: '' })).toBe(b);
+  });
+});

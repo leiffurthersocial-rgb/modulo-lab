@@ -31,6 +31,7 @@ interface UiState {
   examplesOpen: boolean;
   groupsOpen: boolean;
   reportOpen: boolean;
+  renameOpen: boolean;
   /** Subject form: add a new subject, or edit one by id. */
   subjectForm: { mode: 'new' } | { mode: 'edit'; id: string } | null;
   sidePanel: boolean;
@@ -47,6 +48,7 @@ interface UiState {
   setExamplesOpen(o: boolean): void;
   setGroupsOpen(o: boolean): void;
   setReportOpen(o: boolean): void;
+  setRenameOpen(o: boolean): void;
   setSubjectForm(f: UiState['subjectForm']): void;
   toggleSidePanel(): void;
   focusGrid(): void;
@@ -63,6 +65,7 @@ export const useUi = create<UiState>((set, get) => ({
   examplesOpen: false,
   groupsOpen: false,
   reportOpen: false,
+  renameOpen: false,
   subjectForm: null,
   sidePanel: true,
   gridFocus: 0,
@@ -89,6 +92,7 @@ export const useUi = create<UiState>((set, get) => ({
   setExamplesOpen: (examplesOpen) => set({ examplesOpen }),
   setGroupsOpen: (groupsOpen) => set({ groupsOpen }),
   setReportOpen: (reportOpen) => set({ reportOpen }),
+  setRenameOpen: (renameOpen) => set({ renameOpen }),
   setSubjectForm: (subjectForm) => set({ subjectForm }),
   toggleSidePanel: () => set((s) => ({ sidePanel: !s.sidePanel })),
   focusGrid: () => set((s) => ({ gridFocus: s.gridFocus + 1 })),
