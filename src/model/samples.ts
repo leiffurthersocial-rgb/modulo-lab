@@ -89,6 +89,7 @@ function assemble(
   for (const [key, d] of Object.entries(defs)) {
     vars[key] = newVariable(d.name, d.type, d.unit);
     if (d.formula) vars[key].formula = d.formula;
+    if (d.method) vars[key].method = d.method;
   }
   s.variables = Object.values(vars);
   s.subjects = rows.map((r) => {
@@ -276,9 +277,21 @@ function sprintTraining(o: SampleOptions): Study {
       group: { name: 'Group', type: 'category' },
       age: { name: 'Age', type: 'number', unit: 'y' },
       mass: { name: 'Body mass', type: 'number', unit: 'kg' },
-      cmj: { name: 'CMJ height', type: 'number', unit: 'cm' },
+      cmj: {
+        name: 'CMJ height',
+        type: 'number',
+        unit: 'cm',
+        method:
+          'Countermovement jump on a contact mat (flight-time method), hands on hips. Best of 3.',
+      },
       t30: { name: '30 m sprint', type: 'number', unit: 's' },
-      pre: { name: '100 m pre', type: 'number', unit: 's' },
+      pre: {
+        name: '100 m pre',
+        type: 'number',
+        unit: 's',
+        method:
+          'Electronic timing gates at 0 and 100 m, standing start 0.5 m behind the first gate, spikes, indoor track. Best of 2 runs with 8 min rest.',
+      },
       post: { name: '100 m post', type: 'number', unit: 's' },
       change: {
         name: '100 m change',
@@ -590,6 +603,15 @@ function classReaction(o: SampleOptions): Study {
   s = rt.study;
   const jump = addTrialGroup(s, { name: 'Jump', unit: 'cm', count: 3, summary: 'max' });
   s = jump.study;
+  const METHODS: Record<string, string> = {
+    Reaction:
+      'Ruler-drop test: a 50 cm ruler is held vertically with its zero mark between the thumb and index finger of the dominant hand; it is dropped without warning and caught as fast as possible. Catch distance d (cm) is converted to reaction time t = √(2d/g). One test per school day, after 3 practice drops, seated, same tester.',
+    Jump: 'Countermovement jump with hands on hips, measured with a jump-and-reach chalk wall (difference between standing reach and jump reach). 3 attempts with 30 s rest; the best attempt counts.',
+  };
+  s = {
+    ...s,
+    variables: s.variables.map((v) => (METHODS[v.name] ? { ...v, method: METHODS[v.name] } : v)),
+  };
   s = {
     ...s,
     subjects: s.subjects.map((subj, i) => {

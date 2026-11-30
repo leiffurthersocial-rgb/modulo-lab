@@ -22,6 +22,11 @@ export interface Variable {
    * recomputed on every change and cannot be edited by hand.
    */
   formula?: string;
+  /**
+   * How this measurement was taken (protocol, equipment, attempts, conditions). Free text; shown in
+   * tooltips, the subject form and the report's "Measurement methods" section.
+   */
+  method?: string;
   /** Trial (attempt) column: id of its summary variable, and its 1-based number. */
   trialOf?: string;
   trialIndex?: number;

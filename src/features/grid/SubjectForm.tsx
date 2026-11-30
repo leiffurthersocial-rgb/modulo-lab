@@ -184,6 +184,9 @@ export function SubjectForm() {
                   {group?.name ?? 'Trials'}
                   {group?.unit ? ` (${group.unit})` : ''} · {filled}/{trials.length} trials
                 </legend>
+                {group?.method && (
+                  <p className="mb-2 line-clamp-3 text-2xs text-fg-3">{group.method}</p>
+                )}
                 <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
                   {trials.map((t) => (
                     <label key={t.id} className="block">
@@ -220,6 +223,9 @@ export function SubjectForm() {
                   {v.name}
                 </span>
               </Label>
+              {v.method && (
+                <p className="-mt-0.5 mb-1 line-clamp-2 text-2xs text-fg-3">{v.method}</p>
+              )}
               <div className="relative">
                 <Input
                   ref={i === 0 ? firstRef : undefined}

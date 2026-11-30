@@ -19,12 +19,21 @@ import {
   welchTTest,
 } from '@/stats';
 import { chartStats } from '@/features/charts/chartData';
-import { analysisStudy, hasTrialGroups, TRIAL_COL, trialUnitOf, unitSummary } from '@/model/trials';
+import {
+  analysisStudy,
+  hasTrialGroups,
+  SUMMARY_LABEL,
+  TRIAL_COL,
+  trialUnitOf,
+  unitSummary,
+} from '@/model/trials';
 
 export interface ReportOptions {
   title: string;
   author: string;
   overview: boolean;
+  /** "Measurement methods" section from each variable's method text. */
+  methods: boolean;
   descriptives: boolean;
   splitBy: string | null;
   correlation: 'off' | 'pearson' | 'spearman';
@@ -51,6 +60,7 @@ export function defaultReportOptions(study: Study): ReportOptions {
     title: study.name,
     author: '',
     overview: true,
+    methods: study.variables.some((v) => v.method?.trim()),
     descriptives: true,
     splitBy: null,
     correlation: nums.length >= 2 ? 'pearson' : 'off',
@@ -129,6 +139,37 @@ export function buildReport(raw: Study, o: ReportOptions, now = new Date()): Blo
             .join('; ')
         : undefined,
     });
+  }
+
+  // ---------- Measurement methods ----------
+  if (o.methods) {
+    const measured = raw.variables.filter((v) => !v.trialOf && v.method?.trim());
+    if (measured.length) {
+      blocks.push({ t: 'h2', text: 'Measurement methods' });
+      for (const v of measured) {
+        blocks.push({ t: 'h3', text: v.unit ? `${v.name} (${v.unit})` : v.name });
+        blocks.push({ t: 'p', text: v.method!.trim() });
+        const details: string[] = [];
+        if (v.trialSummary) {
+          const n = raw.variables.filter((x) => x.trialOf === v.id).length;
+          details.push(
+            `Measured up to ${n} times per person (T1–T${n}); summary used per person: ${SUMMARY_LABEL[v.trialSummary].toLowerCase()}.`,
+          );
+        } else if (v.formula !== undefined) {
+          details.push(`Calculated: ${v.name} = ${v.formula}.`);
+        }
+        const present = raw.subjects.filter((s) =>
+          v.trialSummary
+            ? raw.variables.some(
+                (x) =>
+                  x.trialOf === v.id && s.values[x.id] !== null && s.values[x.id] !== undefined,
+              )
+            : s.values[v.id] !== null && s.values[v.id] !== undefined,
+        ).length;
+        details.push(`Data from ${present} of ${raw.subjects.length} subjects.`);
+        blocks.push({ t: 'p', text: details.join(' '), muted: true });
+      }
+    }
   }
 
   // ---------- Descriptives ----------

@@ -17,6 +17,7 @@ export default function ReportDialog() {
   useEffect(() => setO(defaultReportOptions(study)), [study.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nums = study.variables.filter((v) => v.type === 'number');
+  const methodCount = study.variables.filter((v) => !v.trialOf && v.method?.trim()).length;
   const cats = study.variables.filter((v) => v.type === 'category' || v.type === 'text');
   const blocks = useMemo(() => buildReport(study, o), [study, o]);
   const sections = blocks.filter((b) => b.t === 'h2').map((b) => (b as { text: string }).text);
@@ -91,6 +92,11 @@ export default function ReportDialog() {
             label="Study overview & variables"
             checked={o.overview}
             onChange={(v) => setO({ ...o, overview: v })}
+          />
+          <Switch
+            label={`Measurement methods${methodCount ? ` (${methodCount})` : ' (none written yet)'}`}
+            checked={o.methods && methodCount > 0}
+            onChange={(v) => setO({ ...o, methods: v })}
           />
           <div>
             <Switch

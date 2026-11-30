@@ -117,6 +117,7 @@ export function updateVariable(
   if (!old) return study;
   const next: Variable = { ...old, ...patch };
   if (next.unit === '') delete next.unit;
+  if (next.method !== undefined && !next.method.trim()) delete next.method;
   let subjects = study.subjects;
   if (patch.type && patch.type !== old.type) {
     subjects = study.subjects.map((s) => {

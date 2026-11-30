@@ -9,6 +9,7 @@ import {
   EyeOff,
   Filter,
   ListPlus,
+  NotebookPen,
   Pencil,
   Shapes,
   Snowflake,
@@ -91,6 +92,7 @@ export function ColumnHeader({
   );
   const [name, setName] = useState('');
   const [unit, setUnit] = useState('');
+  const [method, setMethod] = useState('');
   const [q, setQ] = useState('');
   const [dragOver, setDragOver] = useState(false);
   const coarse = useCoarsePointer();
@@ -108,10 +110,15 @@ export function ColumnHeader({
   const isSubject = col.id === SUBJECT_COLUMN;
   const sorted = sort?.col === col.id ? sort.dir : null;
 
+  // Trial columns (T1…Tn) edit their measurement (the summary): name, unit and method
+  const editTarget = useApp((s) =>
+    v?.trialOf && s.study ? (s.study.variables.find((x) => x.id === v.trialOf) ?? v) : v,
+  );
   const openEdit = () => {
-    if (!v) return;
-    setName(v.name);
-    setUnit(v.unit ?? '');
+    if (!editTarget) return;
+    setName(editTarget.name);
+    setUnit(editTarget.unit ?? '');
+    setMethod(editTarget.method ?? '');
     setPop('edit');
   };
   const openFormula = () => {
@@ -163,7 +170,7 @@ export function ColumnHeader({
                 onDoubleClick={openEdit}
                 title={
                   v
-                    ? `${v.name}${v.unit ? ` (${v.unit})` : ''} · ${v.formula !== undefined ? `= ${v.formula}` : TYPE_LABEL[v.type]}`
+                    ? `${v.name}${v.unit ? ` (${v.unit})` : ''} · ${v.formula !== undefined ? `= ${v.formula}` : TYPE_LABEL[v.type]}${editTarget?.method ? `\n\nMethod: ${editTarget.method}` : ''}`
                     : 'Subject ID'
                 }
               >
@@ -203,6 +210,13 @@ export function ColumnHeader({
                   <span className="shrink-0 font-normal text-fg-3">{v.unit}</span>
                 )}
                 <span className="ml-auto flex shrink-0 items-center gap-0.5 text-fg-3">
+                  {editTarget?.method && (
+                    <NotebookPen
+                      size={11}
+                      className="text-fg-3"
+                      aria-label="Has a method description"
+                    />
+                  )}
                   {filter && <Filter size={11} className="text-accent" aria-label="Filtered" />}
                   {sorted === 'asc' && (
                     <ArrowUp size={12} className="text-accent" aria-label="Sorted ascending" />
@@ -220,7 +234,7 @@ export function ColumnHeader({
             <MenuContent align="start" onCloseAutoFocus={(e) => pop && e.preventDefault()}>
               {v && (
                 <MenuItem icon={<Pencil size={13} />} onSelect={openEdit}>
-                  Rename / unit…
+                  Name, unit & method…
                 </MenuItem>
               )}
               {v && trialCount > 0 && (
@@ -424,19 +438,30 @@ export function ColumnHeader({
       </PopoverAnchor>
       <PopoverContent
         align="start"
-        className={pop === 'formula' ? 'w-[360px]' : 'w-72'}
+        className={pop === 'formula' ? 'w-[360px]' : pop === 'edit' ? 'w-80' : 'w-72'}
         onCloseAutoFocus={(e) => e.preventDefault()}
       >
-        {pop === 'edit' && v && (
+        {pop === 'edit' && v && editTarget && (
           <form
             className="space-y-3"
             onSubmit={(e) => {
               e.preventDefault();
               if (name.trim())
-                commit((s) => updateVariable(s, v.id, { name: name.trim(), unit: unit.trim() }));
+                commit((s) =>
+                  updateVariable(s, editTarget.id, {
+                    name: name.trim(),
+                    unit: unit.trim(),
+                    method: method.trim(),
+                  }),
+                );
               setPop(null);
             }}
           >
+            {v.trialOf && (
+              <p className="text-2xs text-fg-3">
+                Editing the whole measurement “{editTarget.name}” (all its trials).
+              </p>
+            )}
             <div>
               <Label htmlFor={`n-${v.id}`}>Name</Label>
               <Input
@@ -454,6 +479,27 @@ export function ColumnHeader({
                 onChange={(e) => setUnit(e.target.value)}
                 placeholder="none"
               />
+            </div>
+            <div>
+              <Label htmlFor={`m-${v.id}`}>Method</Label>
+              <textarea
+                id={`m-${v.id}`}
+                value={method}
+                onChange={(e) => setMethod(e.target.value)}
+                rows={4}
+                placeholder="How it was measured: protocol, equipment, attempts, conditions. E.g. “Ruler-drop test: 50 cm ruler, catch with the dominant hand, 3 warm-up drops, distance read at the top of the thumb.”"
+                className="w-full resize-y rounded border border-line bg-bg px-2.5 py-1.5 text-sm text-fg outline-none placeholder:text-fg-3 hover:border-line-strong focus:border-accent focus:ring-2 focus:ring-[var(--sel)]"
+                onKeyDown={(e) => {
+                  // Enter saves; Shift+Enter for a new line
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    (e.currentTarget.form as HTMLFormElement).requestSubmit();
+                  }
+                }}
+              />
+              <p className="mt-1 text-2xs text-fg-3">
+                Shown in the report’s “Measurement methods” section. Shift+Enter for a new line.
+              </p>
             </div>
             <div className="flex justify-end">
               <Button type="submit" variant="primary" size="sm">

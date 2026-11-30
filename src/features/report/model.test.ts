@@ -39,3 +39,24 @@ describe('report model', () => {
     );
   });
 });
+
+describe('measurement methods in the report', () => {
+  it('lists measurements with a method, including trial setup', () => {
+    const s = buildSample('class-reaction');
+    const o = defaultReportOptions(s);
+    expect(o.methods).toBe(true);
+    const blocks = buildReport(s, o);
+    const i = blocks.findIndex((b) => b.t === 'h2' && b.text === 'Measurement methods');
+    expect(i).toBeGreaterThan(-1);
+    const after = blocks.slice(i + 1, i + 7).map((b) => ('text' in b ? b.text : ''));
+    expect(after[0]).toBe('Reaction (ms)');
+    expect(after[1]).toMatch(/Ruler-drop test/);
+    expect(after[2]).toMatch(/up to 7 times per person .*mean/);
+    expect(after[3]).toBe('Jump (cm)');
+    expect(
+      buildReport(s, { ...o, methods: false }).some(
+        (b) => b.t === 'h2' && b.text === 'Measurement methods',
+      ),
+    ).toBe(false);
+  });
+});
